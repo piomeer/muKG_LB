@@ -25,7 +25,7 @@ Git 历史：`git clone ARCHIVE/history.bundle NEW_CLONE`，随后按快照恢�
 | CBP：排序打包能平衡时间吗 | 已执行并审计 | src/py/load/schedulers.py；output/results/evidence_audit_part5 | FFD 等同顺序切块；78% 历史结果受预热与短 batch 影响 | 探索与局限；不作主要成功贡献 |
 | Phase8/9 GPU 原型 | 已执行，部分结论被替代 | run_unified_runtime_validation.py、phase9_step*；output/results/unified_runtime、phase9_step* | 198×、8.5×、142× 不进入新结论；旧质量评估存在错误或范围不足 | 原型历史；保留代码和结果 |
 | C1-R1 六种子运行时 | 已完成，原始数据已重算 | c1_r1_combined_rerun.py；output/results/c1_r1_combined_rerun；protocol.json | 6.01339× epoch speedup、87.8771× SD compression；仅旧 SimpleTransE／采样协议，CPU 身份需明确 | 可用旧协议证据；新方案独立重测 |
-| C1-Q1 正式划分质量 | 用户中止，1/6 配对完成 | 未提交的 c1_q1_quality.py、filtered_link_prediction.py；output/results/c1_q1_quality_formal | seed42 MRR CPU/GPU=.096050/.065141；头预测差异突出；n=1，未满足旧收敛门槛 | 诊断；不能声称非劣效；新协议重测 |
+| C1-Q1 正式划分质量 | 用户中止，1/6 配对完成 | [部分结果](../c1_q1_partial_results.md)、[分析汇总](../../output/results/c1_q1_quality_analysis/summary.json)；原始运行目录 `output/results/c1_q1_quality_formal` | seed42 MRR CPU/GPU=.096050/.065141；头预测差异突出；n=1，未满足旧收敛门槛 | 诊断；不能声称非劣效；新协议重测 |
 | 证据审计与贡献取舍 | 已完成相关阶段 | docs/evidence_audit_part*、phase_x_x5_5_contribution_triage.md | C1 为主要旧证据，C2 支撑；C3/C4 放弃晋级 | 复用结论边界，不沿用复杂执行依赖 |
 | 文献检索 | 冻结、未完成 | output/results/evidence_audit_x1_5 | 检索和人工裁决未关闭，不能宣称检索穷尽或全局新颖性 | 相关工作候选；以后按最终方法缩减 |
 | X8 隔离复现 | 旧执行受环境阻塞，未产生新结果 | scripts/run_x8_c1_r1_clean_room.py；output/results/x8_c1_r1_clean_room* | 旧失败不等于新主机驱动故障；本次沙箱外可识别 GPU | 失败历史；不把复现工具当实验证据 |

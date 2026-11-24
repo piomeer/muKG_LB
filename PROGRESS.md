@@ -27,6 +27,7 @@ Phase X X8 — C1-R1 clean-room is BLOCKED_ENVIRONMENT before preflight; X1.5 re
 - **Phase 8 的 CPU comparator 是 synthetic validation sampler（同时替换 head/tail、无全局碰撞检查），不是原始 CPU Bernoulli/global-collision sampler；198×/8.5× 已退出论文证据。**
 - **Phase 9 的 25.1s/4.4s 与 142× 已被 C1-R1 替换，不再作为论文定稿值。新值为 6.013× [5.944, 6.084] 与 87.88× [72.92, 105.91] standard-deviation compression。**
 - **C1 不主张 CPU/GPU 质量等价或 non-inferiority；C1.5/C1.8 均退出论文正文。**
+- **C1-Q1 正式质量实验于 2026-08-08 因运行时间由用户主动终止：仅 seed 42 完成 BL/GPU 配对，GPU seed 43 中断于 epoch 83；协议判定为 INCONCLUSIVE，不创建 C1.5-R1 Claim。**
 - **Method 章节不含具体实验结果数值（留给 Experiments 章节），仅提及设计预期和定性关系**  *(自动映射自 L1 宪法)*
 - **算法伪代码使用 algorithm/algorithmic 环境，便于后续 LaTeX 转换**  *(自动映射自 L1 宪法)*
 - **Figure X 框架架构图尚未生成，标注为占位符**  *(自动映射自 L1 宪法)*
@@ -87,10 +88,21 @@ its environment variables are not firewall evidence. No new live `prepare`,
 preflight, GPU work, seal, analysis, estimate, or verdict was produced, and its
 artifacts remain unchanged historical lineage.
 
+C1-Q1 preflight and two-seed smoke passed. The formal six-seed quality run was
+stopped by user due to runtime after 2/12 complete jobs: seed 42 BL/GPU reached
+100 epochs and official test, while GPU seed 43 stopped after epoch 83 without
+test. Seed 42 descriptive filtered MRR was 0.096050/0.065141
+(GPU/BL=0.678196), but one pair and zero protocol-converged jobs cannot support
+either non-inferiority or population quality-loss inference. Canonical partial
+report: `docs/c1_q1_partial_results.md`; verdict remains `INCONCLUSIVE`.
+
 ## 4. 下一步计划 (Next Steps)
 Repair the NVIDIA driver/runtime first and confirm the frozen user/network
 namespace command is available. Then create a fresh X8 root, repeat `prepare`,
 run `status` and `preflight`, and execute the frozen clean-room matrix only if
-preflight passes. Do not run `--retry-dblp-next`, Snowball, or
-any external retrieval while X1.5 is `FROZEN_DEFERRED`; X1.5 may only resume
+preflight passes. Then run separately registered C1 sensitivity, quality, VRAM,
+and profiling experiments as time permits. Any future C1-Q1 completion must use
+a fresh output root and a complete six-seed run; do not merge the interrupted
+run into new inferential statistics. Do not run `--retry-dblp-next`, Snowball,
+or any external retrieval while X1.5 is `FROZEN_DEFERRED`; X1.5 may only resume
 through its explicit release gate after X5.5, X6, and X6.5 waiver closure.

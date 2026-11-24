@@ -1,0 +1,309 @@
+{
+  "complete_jobs": 2,
+  "complete_seed_pairs": 1,
+  "converged_jobs": 0,
+  "execution_status": "STOPPED_BY_USER",
+  "fallacy_scan": [
+    {
+      "finding": "Not testable with one complete seed pair; no aggregate-to-subgroup claim is made.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Simpson's Paradox"
+    },
+    {
+      "finding": "Not applicable: the unit of observation and inference is the paired training job/seed.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Ecological Fallacy"
+    },
+    {
+      "finding": "No outcome-based job selection; execution stopped for runtime, but missing jobs remain disclosed.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Berkson's Paradox"
+    },
+    {
+      "finding": "No post-treatment covariate or collider adjustment is used.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Collider Bias"
+    },
+    {
+      "finding": "Not applicable to link-prediction rank metrics.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Base Rate Neglect"
+    },
+    {
+      "finding": "Seeds were fixed in advance and were not selected for extreme quality values.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Regression to the Mean"
+    },
+    {
+      "finding": "CAUTION: only one of six planned seed pairs completed; incomplete jobs are not silently dropped.",
+      "severity": "CAUTION",
+      "status": "CHECKED",
+      "type": "Survivorship Bias"
+    },
+    {
+      "finding": "Primary and secondary endpoints were frozen before execution; no metric was selected post hoc.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Look-Elsewhere Effect"
+    },
+    {
+      "finding": "The C1-Q1 protocol was frozen, but the user-requested early termination limits inference.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Garden of Forking Paths"
+    },
+    {
+      "finding": "This is a controlled runtime-path comparison; conclusions remain protocol- and seed-bounded.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Correlation != Causation"
+    },
+    {
+      "finding": "Not applicable to the controlled sampler-path intervention.",
+      "severity": "NOTE",
+      "status": "CHECKED",
+      "type": "Reverse Causality"
+    }
+  ],
+  "initial_state_hash_pairs": {
+    "42": {
+      "bl": "1885c6824e3e61241edf7cb869488129250ec1ebb969a2ac6f3c6a76e2e7ab9f",
+      "equal": true,
+      "gpu": "1885c6824e3e61241edf7cb869488129250ec1ebb969a2ac6f3c6a76e2e7ab9f"
+    },
+    "43": {
+      "bl": null,
+      "equal": false,
+      "gpu": null
+    },
+    "44": {
+      "bl": null,
+      "equal": false,
+      "gpu": null
+    },
+    "45": {
+      "bl": null,
+      "equal": false,
+      "gpu": null
+    },
+    "46": {
+      "bl": null,
+      "equal": false,
+      "gpu": null
+    },
+    "47": {
+      "bl": null,
+      "equal": false,
+      "gpu": null
+    }
+  },
+  "metrics": {
+    "filtered_hits@1": {
+      "n": 1,
+      "status": "UNAVAILABLE"
+    },
+    "filtered_hits@10": {
+      "n": 1,
+      "status": "UNAVAILABLE"
+    },
+    "filtered_hits@5": {
+      "n": 1,
+      "status": "UNAVAILABLE"
+    },
+    "filtered_mrr": {
+      "n": 1,
+      "status": "UNAVAILABLE"
+    }
+  },
+  "missing_artifacts": [
+    "BL/43:status",
+    "GPU/43:status",
+    "BL/44:status",
+    "GPU/44:status",
+    "BL/45:status",
+    "GPU/45:status",
+    "BL/46:status",
+    "GPU/46:status",
+    "BL/47:status",
+    "GPU/47:status"
+  ],
+  "paired_rows": [
+    {
+      "bl_filtered_hits@1": 0.004446398905501808,
+      "bl_filtered_hits@10": 0.26270399687286233,
+      "bl_filtered_hits@5": 0.1887276458516564,
+      "bl_filtered_mrr": 0.09605026309522784,
+      "complete": true,
+      "gpu_filtered_hits@1": 0.004446398905501808,
+      "gpu_filtered_hits@10": 0.17895534056483925,
+      "gpu_filtered_hits@5": 0.12894556825955242,
+      "gpu_filtered_mrr": 0.06514088118756603,
+      "ratio_filtered_hits@1": 1.0,
+      "ratio_filtered_hits@10": 0.6812052450478936,
+      "ratio_filtered_hits@5": 0.6832362459546925,
+      "ratio_filtered_mrr": 0.678195760098886,
+      "seed": 42
+    },
+    {
+      "complete": false,
+      "seed": 43
+    },
+    {
+      "complete": false,
+      "seed": 44
+    },
+    {
+      "complete": false,
+      "seed": 45
+    },
+    {
+      "complete": false,
+      "seed": 46
+    },
+    {
+      "complete": false,
+      "seed": 47
+    }
+  ],
+  "partial_jobs": [
+    {
+      "epochs_completed": 83,
+      "heartbeat_at_termination": {
+        "epoch": 83,
+        "status": "running",
+        "timestamp": 1786186065.8978486
+      },
+      "job": "gpu_seed43",
+      "last_epoch": {
+        "avg_loss": "0.009163904731923883",
+        "epoch": "83",
+        "epoch_time_s": "4.481621409766376",
+        "loss_finite": "True",
+        "n_batches": "55"
+      },
+      "last_validation": {
+        "epoch": "80",
+        "filtered_hits@1": "0.0051325919589392645",
+        "filtered_hits@10": "0.1703450242372398",
+        "filtered_hits@5": "0.12341032221271742",
+        "filtered_mrr": "0.06308971732322947"
+      },
+      "test_evaluated": false
+    }
+  ],
+  "protocol_id": "C1-Q1-v1.0",
+  "source_files": [
+    {
+      "path": "jobs/bl_seed42/environment.json",
+      "sha256": "8b4421973fc8616c71d408d970cd32f70a67cb811a0e13fb9ba9e44e77ba55d7"
+    },
+    {
+      "path": "jobs/bl_seed42/epoch_metrics.csv",
+      "sha256": "2e3414c71ac2002137f4fb29e57477904259f3d818b805425d535239d681c585"
+    },
+    {
+      "path": "jobs/bl_seed42/heartbeat.json",
+      "sha256": "e6faa186ff509951df82e257f1218af65a5efac114953d645100350c57fd63f8"
+    },
+    {
+      "path": "jobs/bl_seed42/status.json",
+      "sha256": "bf2dd118fda930b61563391b60c5abc09aacd01d2a0df09fab6e2c949fcc2e9b"
+    },
+    {
+      "path": "jobs/bl_seed42/test_metrics.json",
+      "sha256": "6c28f139a4416359ff5f80db5a3a34e0a360871cb59d5c4319c1dd3445ecc265"
+    },
+    {
+      "path": "jobs/bl_seed42/test_ranks.json",
+      "sha256": "bdb189e387d006bbb738df853e2bd27b053f38bf6f3a88eb0fcb1f9b6e4ed880"
+    },
+    {
+      "path": "jobs/bl_seed42/validation_metrics.csv",
+      "sha256": "431aa45d082abb035f175b1b0bf88da065201e6152d1a0c960e6859fc64b198b"
+    },
+    {
+      "path": "jobs/gpu_seed42/environment.json",
+      "sha256": "a921c9ddc9376784da828a544c9af3eac91fbfb052ce6d171ad164b664170649"
+    },
+    {
+      "path": "jobs/gpu_seed42/epoch_metrics.csv",
+      "sha256": "c3a917efc7f9cdc3a4dddc47bcd6309d991caae66a6dd8f076351e870a029611"
+    },
+    {
+      "path": "jobs/gpu_seed42/heartbeat.json",
+      "sha256": "53d2bbf009b797366a022ed16c44982468d8a1864d23734dc6ada9a1327d37d9"
+    },
+    {
+      "path": "jobs/gpu_seed42/status.json",
+      "sha256": "005c5c69213aa2180863621086d44b0861673c07f0eda84fd0b2ab20c806d2ea"
+    },
+    {
+      "path": "jobs/gpu_seed42/test_metrics.json",
+      "sha256": "8f8c1dd6bf2b523b7c1a43a242d85d00f99f23c2697837f15c933744d050e45d"
+    },
+    {
+      "path": "jobs/gpu_seed42/test_ranks.json",
+      "sha256": "8e5635b01cd1e30d820d002e6a2046830ed329f5765d553ae818487967efbac6"
+    },
+    {
+      "path": "jobs/gpu_seed42/validation_metrics.csv",
+      "sha256": "ff2c77ead0344d9ac0b9c84283bf55805730952235e71660ce7c27773d0d9d54"
+    },
+    {
+      "path": "jobs/gpu_seed43/environment.json",
+      "sha256": "718281d3db97b40889a592c0a2b7dc99b9fff94fa3f6eaa627211bddd16cb8a4"
+    },
+    {
+      "path": "jobs/gpu_seed43/epoch_metrics.csv",
+      "sha256": "59215213067efbc51556f23f44eceb58de8655a9ebc824173b5643ed867f31c3"
+    },
+    {
+      "path": "jobs/gpu_seed43/heartbeat.json",
+      "sha256": "6367b98de64f38a01a889ea4c6a87c3d28367858f63ab8af7cbf92478751c10e"
+    },
+    {
+      "path": "jobs/gpu_seed43/validation_metrics.csv",
+      "sha256": "9d0ceaef60828ca785b6ed02fb0c6a87f36eeaacbe6e863502158773378befb6"
+    },
+    {
+      "path": "termination_record.json",
+      "sha256": "59513fd9313c3f0c86555d5437836558837f05f6ecb51d2a1be0477313f1a3db"
+    }
+  ],
+  "termination_record": {
+    "artifact_policy": "All files produced before termination are retained; no job was retried or overwritten.",
+    "completed_formal_jobs": [
+      "BL_seed42",
+      "GPU_seed42"
+    ],
+    "interrupted_job": {
+      "completed_epochs": 83,
+      "config": "GPU",
+      "last_complete_validation_epoch": 80,
+      "seed": 43,
+      "test_evaluated": false
+    },
+    "not_started_jobs": [
+      "BL_seed43",
+      "BL_seed44",
+      "GPU_seed44",
+      "GPU_seed45",
+      "BL_seed45",
+      "BL_seed46",
+      "GPU_seed46",
+      "GPU_seed47",
+      "BL_seed47"
+    ],
+    "protocol_id": "C1-Q1-v1.0",
+    "reason": "stopped_by_user_due_to_runtime",
+    "signal": "SIGTERM",
+    "terminated_at": "2026-08-08T19:49:44+09:00"
+  },
+  "verdict": "INCONCLUSIVE"
+}
