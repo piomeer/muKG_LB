@@ -1,0 +1,54 @@
+{
+  "protocol_id": "C1-Q1-v1.0",
+  "smoke": true,
+  "statuses": [
+    {
+      "best_epoch": 5,
+      "best_validation_mrr": 0.014980306918508204,
+      "config": "BL",
+      "converged": null,
+      "epochs_completed": 5,
+      "initial_state_hash": "1885c6824e3e61241edf7cb869488129250ec1ebb969a2ac6f3c6a76e2e7ab9f",
+      "protocol_id": "C1-Q1-v1.0",
+      "seed": 42,
+      "smoke": true,
+      "test_evaluated": false
+    },
+    {
+      "best_epoch": 5,
+      "best_validation_mrr": 0.014890008922333088,
+      "config": "GPU",
+      "converged": null,
+      "epochs_completed": 5,
+      "initial_state_hash": "1885c6824e3e61241edf7cb869488129250ec1ebb969a2ac6f3c6a76e2e7ab9f",
+      "protocol_id": "C1-Q1-v1.0",
+      "seed": 42,
+      "smoke": true,
+      "test_evaluated": false
+    },
+    {
+      "best_epoch": 5,
+      "best_validation_mrr": 0.017312202931703928,
+      "config": "GPU",
+      "converged": null,
+      "epochs_completed": 5,
+      "initial_state_hash": "b08af7f435af6be703dfe7f94802f706159919204a63fb4e8e567b6e39d78183",
+      "protocol_id": "C1-Q1-v1.0",
+      "seed": 43,
+      "smoke": true,
+      "test_evaluated": false
+    },
+    {
+      "best_epoch": 5,
+      "best_validation_mrr": 0.017562600509170585,
+      "config": "BL",
+      "converged": null,
+      "epochs_completed": 5,
+      "initial_state_hash": "b08af7f435af6be703dfe7f94802f706159919204a63fb4e8e567b6e39d78183",
+      "protocol_id": "C1-Q1-v1.0",
+      "seed": 43,
+      "smoke": true,
+      "test_evaluated": false
+    }
+  ]
+}

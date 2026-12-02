@@ -1,0 +1,29 @@
+{
+  "protocol_id": "C1-Q1-v1.0",
+  "reason": "stopped_by_user_due_to_runtime",
+  "terminated_at": "2026-08-08T19:49:44+09:00",
+  "signal": "SIGTERM",
+  "completed_formal_jobs": [
+    "BL_seed42",
+    "GPU_seed42"
+  ],
+  "interrupted_job": {
+    "config": "GPU",
+    "seed": 43,
+    "completed_epochs": 83,
+    "last_complete_validation_epoch": 80,
+    "test_evaluated": false
+  },
+  "not_started_jobs": [
+    "BL_seed43",
+    "BL_seed44",
+    "GPU_seed44",
+    "GPU_seed45",
+    "BL_seed45",
+    "BL_seed46",
+    "GPU_seed46",
+    "GPU_seed47",
+    "BL_seed47"
+  ],
+  "artifact_policy": "All files produced before termination are retained; no job was retried or overwritten."
+}

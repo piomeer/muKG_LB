@@ -1,0 +1,125 @@
+{
+  "protocol_id": "C1-R1-v1.1",
+  "source_files": [
+    {
+      "bytes": 915,
+      "path": "jobs/throughput_BL_seed42/per_epoch.csv",
+      "sha256": "b20b998bb7331966a9e277befd043decb94f5c2d242c5caaba5aa6baf9ae74a2"
+    },
+    {
+      "bytes": 37677,
+      "path": "jobs/trace_BL_seed42/per_step.csv",
+      "sha256": "3cab4ec399c6f62e0d38e9bcbd6553186ab82fec8d580a6781f05fb5a0177a08"
+    },
+    {
+      "bytes": 916,
+      "path": "jobs/throughput_GPU_seed42/per_epoch.csv",
+      "sha256": "e4ebba1572dac12b5eefdf0ab4a90d45041115e19eb96fbe41c5518e7ab4af80"
+    },
+    {
+      "bytes": 36931,
+      "path": "jobs/trace_GPU_seed42/per_step.csv",
+      "sha256": "1a3863d8996c10f650e554d31ea0631a6be4d5ccacff9ff0efb3be77382ff044"
+    },
+    {
+      "bytes": 918,
+      "path": "jobs/throughput_BL_seed43/per_epoch.csv",
+      "sha256": "0143a0c796143b398d590a6208267380a8abfb060bfba8051973c755fa47d99d"
+    },
+    {
+      "bytes": 37672,
+      "path": "jobs/trace_BL_seed43/per_step.csv",
+      "sha256": "0a865c1a5a207f8d825a31bced169eaabbbafeb38f3586df069fab79bca7cdf9"
+    },
+    {
+      "bytes": 916,
+      "path": "jobs/throughput_GPU_seed43/per_epoch.csv",
+      "sha256": "4c962c749412edc22c5e547990688bba8b40416b0aff45424fd49af28eabc4fe"
+    },
+    {
+      "bytes": 36920,
+      "path": "jobs/trace_GPU_seed43/per_step.csv",
+      "sha256": "c810d9473a24f8f702355833dfcd3c0168b94ebc0ae46a9d6c251284bcad5f55"
+    },
+    {
+      "bytes": 917,
+      "path": "jobs/throughput_BL_seed44/per_epoch.csv",
+      "sha256": "04448ef48d35f8cbdbf48e2738c3e497b43a1d91ecb8d942d0724e4e8f6e3a78"
+    },
+    {
+      "bytes": 37677,
+      "path": "jobs/trace_BL_seed44/per_step.csv",
+      "sha256": "7b11caff8e946da791c96499391848f8f8a27f9ed1a823be8a89465b49429815"
+    },
+    {
+      "bytes": 917,
+      "path": "jobs/throughput_GPU_seed44/per_epoch.csv",
+      "sha256": "cb61e86f6bab81cf183ece0b69ba8bf8b11c81ddf3eb19c0bf11288c27676081"
+    },
+    {
+      "bytes": 36935,
+      "path": "jobs/trace_GPU_seed44/per_step.csv",
+      "sha256": "c05594a8dc174038a0c08ed7af58878ab4195b4b44c9d249ccb76b518ac55548"
+    },
+    {
+      "bytes": 913,
+      "path": "reruns/throughput_seed45_attempt2/jobs/throughput_BL_seed45/per_epoch.csv",
+      "sha256": "37c9e7797b624be6a377019edf2d7f0c26734b66642460f2cbdaf221297b1f3c"
+    },
+    {
+      "bytes": 37675,
+      "path": "jobs/trace_BL_seed45/per_step.csv",
+      "sha256": "8e11db0027f85be3895f39986e716896af1f67c7dc7a72c4b45295d97c1e607d"
+    },
+    {
+      "bytes": 915,
+      "path": "reruns/throughput_seed45_attempt2/jobs/throughput_GPU_seed45/per_epoch.csv",
+      "sha256": "8b0f76d3139de44a6960d35d8ec248f11fa285af1b54a6b2e03609ea0a39b3f0"
+    },
+    {
+      "bytes": 36926,
+      "path": "jobs/trace_GPU_seed45/per_step.csv",
+      "sha256": "45e71097f0901dfceb11f54b6c802d525550ea438f398423cdaba96879eda600"
+    },
+    {
+      "bytes": 918,
+      "path": "jobs/throughput_BL_seed46/per_epoch.csv",
+      "sha256": "0c8188d756c112f727893b01ad00c0e50a0651d2e34752be5e2fc08e61ee6023"
+    },
+    {
+      "bytes": 37681,
+      "path": "jobs/trace_BL_seed46/per_step.csv",
+      "sha256": "9d26fcfd25aa2b54f291ccab41e06dd7d9e5fd37deee8e4519aa448616cb1396"
+    },
+    {
+      "bytes": 917,
+      "path": "jobs/throughput_GPU_seed46/per_epoch.csv",
+      "sha256": "a7a7e50c4b7f57f28d47ac90e69bff9cd8fd21d58480e37da77d99caa2d69e66"
+    },
+    {
+      "bytes": 36921,
+      "path": "jobs/trace_GPU_seed46/per_step.csv",
+      "sha256": "b9666e1544d79da956eb276b4bee0a7c0ad22f74454e53aba9bf958075b42e58"
+    },
+    {
+      "bytes": 916,
+      "path": "jobs/throughput_BL_seed47/per_epoch.csv",
+      "sha256": "3cfc663a1e3ffff8bc108bf43fed376ecc867aa1062a6edf03f6febec052ea1e"
+    },
+    {
+      "bytes": 37687,
+      "path": "jobs/trace_BL_seed47/per_step.csv",
+      "sha256": "7cbfc5e4e9cf936b7a8395bc3f1506323755efe12f292fd0d165a83b4038638e"
+    },
+    {
+      "bytes": 918,
+      "path": "jobs/throughput_GPU_seed47/per_epoch.csv",
+      "sha256": "aabb886da3e27e9d6e4c5400ce63764f087d60d6cbde877a0a2be5f597a952f5"
+    },
+    {
+      "bytes": 36924,
+      "path": "jobs/trace_GPU_seed47/per_step.csv",
+      "sha256": "71398f8c94ed3a7b79fba901a08c6960d17bbdd4d8547e0c6005e6cd8b785d70"
+    }
+  ]
+}
