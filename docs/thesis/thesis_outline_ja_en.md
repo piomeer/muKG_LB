@@ -19,14 +19,16 @@
 ## 第1章 序論 ／ Chapter 1: Introduction
 
 ### 1.1 研究背景 ／ 1.1 Research Background
-- **JA 要点**：
-  - 知識グラフ（KG）と知識グラフ埋め込み（KGE）の重要性（リンク予測・知識補完・推薦・質問応答等）。
-  - 閉世界仮定ではなく開世界仮定の下で、正トリプル $(h,r,t)$ に対して多数の負サンプル（本対象では $k=150$）を生成・フィルタリング・再試行する訓練構造。
-  - 従来 CPU 負サンプリング（`muKG` 経路 **A**）では候補生成・真トリプル除外・テンソル準備が学習時間の支配的ボトルネックとなっている事実（1 フルバッチあたりサンプリング約 414.730 ms、1 エポック約 25.242 s）。
-- **EN Points**:
-  - Significance of Knowledge Graphs (KGs) and Knowledge Graph Embeddings (KGEs) for link prediction.
-  - Role of negative sampling ($k=150$ negatives per positive triple) with true-triple filtering and retry loops in KGE training.
-  - Dominance of CPU negative sampling overhead in historical `muKG` (**path A**: ~414.730 ms sampling per 5,000-triple full batch; ~25.242 s/epoch).
+- **JA 要点**（4段階の逆ピラミッド構成で現代 AI 文脈から計算ボトルネックへ収束）：
+  1. **現代 AI における知識グラフ（KG）の役割**：顕示的トリプル $(h,r,t)$ により検証可能・更新可能・解釈可能な構造化知識を表現し、検索・推薦・質問応答・医薬・産業知識管理を支える基盤である。さらに大規模言語モデル（LLM）が主流となった現在においても、KG は外部事実基盤（知識強化推論、GraphRAG、事実検証、ハルシネーション抑制等）として不可欠な位置づけを持つ（*引用候補：Ji et al., 2021; Pan et al., 2024 等；過度に LLM サーベイへ広げず 1–2 段落に留める*）。
+  2. **KG の不完全性と知識グラフ埋め込み（KGE）の必要性**：実世界の KG は大規模かつ疎で不完全であるため、離散的なエンティティ・関係を低次元連続ベクトル空間へ写像する KGE が、リンク予測（知識補完）・意味検索・ニューラルネットワークとの統合を担う中核技術となっている。
+  3. **規模拡大・継続更新に伴う学習効率の課題**：知識グラフの肥大化や現実知識の定期的な更新に伴い、KGE モデルの再学習・ハイパーパラメータ反復の計算コストが実用上の大きな制約となる。
+  4. **本研究の焦点（負サンプリングの支配的ボトルネック）**：開世界仮定の下で正トリプル $(h,r,t)$ に対して多数の負サンプル（本対象では $k=150$）を生成・真トリプル除外・再試行する訓練構造において、従来 CPU 負サンプリング（`muKG` 経路 **A**）は 1 フルバッチあたり約 `414.730 ms`（ステップ全体 `465.882 ms`、1 エポック平均 `25.242 s`）を占める支配的ボトルネックとなっている。
+- **EN Points** (4-step inverted-pyramid funnel from modern AI context to the runtime bottleneck):
+  1. **Role of KGs in Modern AI**: Knowledge Graphs store verifiable, updatable, and interpretable structured facts $(h,r,t)$ powering search, recommendation, QA, biomedicine, and enterprise knowledge systems. Even in the era of Large Language Models (LLMs), KGs remain indispensable as external factual backbones (e.g., KG-enhanced reasoning, GraphRAG, fact verification, and hallucination mitigation; *concisely grounded in 1–2 paragraphs citing surveys such as Ji et al., 2021 and Pan et al., 2024 without drifting into an LLM survey*).
+  2. **From KG Incompleteness to KGE**: Because real-world KGs are inherently sparse and incomplete, Knowledge Graph Embeddings (KGEs) map entities and relations into continuous vector spaces to enable link prediction (KG completion), semantic retrieval, and neural integration.
+  3. **Growing Scale & Training Efficiency Demand**: As KGs grow and evolve continuously, repeated KGE retraining and hyperparameter tuning make training throughput a practical systems bottleneck.
+  4. **Focus of This Thesis (Negative Sampling Bottleneck)**: Under open-world training with self-adversarial negative sampling ($k=150$ negatives per positive triple), candidate proposal, true-triple filtering, retry loops, and tensor preparation dominate historical `muKG` CPU execution (**path A**: ~`414.730 ms` sampling out of `465.882 ms` per 5,000-triple full batch; ~`25.242 s/epoch`).
 
 ### 1.2 問題提起：GPU 高速化と予測品質劣化の衝突 ／ 1.2 Problem Statement: The Conflict Between GPU Speedup and Prediction Quality
 - **JA 要点**：
@@ -261,7 +263,7 @@
 ## Back Matter / 後付（謝辞・参考文献・付録）
 
 - **謝辞 / Acknowledgments**
-- **参考文献 / References**（TransE, FB15k-237, RotatE, DGL-KE, PyTorch-BigGraph, NSCaching, SMORE, Marius, MariusGNN, Fast KGC, `muKG` 原典等）
+- **参考文献 / References**（KG/KGE サーベイ [Ji et al. 2021; Pan et al. 2024], TransE, FB15k-237, RotatE, DGL-KE, PyTorch-BigGraph, NSCaching, SMORE, Marius, MariusGNN, Fast KGC, `muKG` 原典等）
 - **付録 A / Appendix A**：凍結実験設定・ソフトウェアバージョン・主要ファイル SHA-256 再現性一覧（`docs/formal_v1/HANDOVER.md` §2–§4 準拠）
 - **付録 B / Appendix B**：12 ペアシード全 48 件の個別テスト MRR・ベストエポック一覧（`docs/formal_v1/CONFIRMATION_RESULTS_2026-11-17.md` 準拠）
 - **付録 C / Appendix C**：`Q-A-504` 外部 GPU 干渉障害・承認済み回復記録および初期探索（C1・コストモデル・CBP）の履歴境界一覧
