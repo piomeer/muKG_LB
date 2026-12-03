@@ -1,9 +1,8 @@
 # 第1章 序論 ／ Chapter 1: Introduction
 
-> **Draft Status**: v1 (Ready for iterative discussion and refinement)
-> **Parallel Chinese Reference**: [`ch01_introduction_zh.md`](ch01_introduction_zh.md)
-> **Aligned Outline**: [`../thesis_outline_ja_en.md`](../thesis_outline_ja_en.md)
-> **Style Note**: Japanese text follows standard Japanese science/engineering Master's thesis style (だ・である調). Citation keys (e.g., `[Ji2021]`, `[Pan2024]`) are placeholders ready for BibTeX integration.
+> **Draft Status**: v2 (2026-12-03 — Synced with polished ../thesis_abstract_and_ch01_ja_en.md)
+> **Parallel Chinese Reference**: [ch01_introduction_zh.md](ch01_introduction_zh.md)
+> **Aligned Outline**: [../thesis_outline_ja_en.md](../thesis_outline_ja_en.md)
 
 ---
 
@@ -19,7 +18,7 @@
 
 実社会の知識は絶えず更新され、KG の規模も拡大し続けるため、KGE モデルには定期的な再学習やハイパーパラメータ反復に耐えうる高い学習効率が求められる。しかしながら、KG には真の事実（正例）のみが観測され、明示的な偽の事実（負例）が与えられない開世界仮定（Open-World Assumption）の下で学習を行うため、学習時には各正トリプル $(h, r, t)$ の頭または尾を置換して多数の負サンプルを生成する**負サンプリング（Negative Sampling）**が不可欠となる。とりわけ自己敵対的負サンプリング `[Sun2019]` のように、正トリプル 1 件あたり多数の負サンプル（本研究の対象設定では $k = 150$ 件）を生成し、さらに既知の真トリプルと衝突する偽負例を除外（フィルタリング）して再試行を繰り返す場合、負サンプル準備の計算負荷は極めて大きくなる。
 
-本研究が対象とする知識グラフ埋め込みフレームワーク `muKG` の従来実装（以下、歴史的 CPU 経路 **A**）では、モデル計算自体は GPU 上で実行される一方、負サンプルの候補生成・真トリプル除外フィルタ・再試行・テンソル構築が CPU 側で行われている。後述の段階別計測（第 4 章 4.4 節）が示す通り、FB15k-237 上での TransE 学習（バッチサイズ 5,000、負サンプル数 150）において、経路 **A** は 1 フルバッチのステップ全体 `465.882 ms` のうち `414.730 ms` を負サンプル生成に費やしており、1 学習エポックあたり平均 `25.242 秒` を要する。すなわち、負サンプリング工程が KGE 学習全体の支配的ボトルネックとなっており、この工程を GPU 上のテンソル演算へ移行して高速化することが、実用的な学習時間短縮に向けた直接的な課題である。
+本研究が対象とする知識グラフ埋め込みフレームワーク `muKG` の**既存 CPU ベースライン**では、モデル計算自体は GPU 上で実行される一方、負サンプルの候補生成・真トリプル除外フィルタ・再試行・テンソル構築が CPU 側で行われている。後述の段階別計測（第 4 章 4.4 節）が示す通り、FB15k-237 上での TransE 学習（バッチサイズ 5,000、負サンプル数 150）において、既存 CPU ベースラインは 1 フルバッチのステップ全体 `465.882 ms` のうち `414.730 ms` を負サンプル生成に費やしており、1 学習エポックあたり平均 `25.242 秒` を要する。すなわち、負サンプリング工程が KGE 学習全体の支配的ボトルネックとなっており、この工程を GPU 上のテンソル演算へ移行して高速化することが、実用的な学習時間短縮に向けた直接的な課題である。
 
 ## 1.2 問題提起：GPU 高速化と予測品質劣化の衝突
 
@@ -27,10 +26,10 @@
 
 実際、本研究における `muKG` 負サンプリングの GPU 高速化は、段階的な試作の中で二つの深刻な品質劣化の壁に直面した。第 1 に、最小限のテンソル操作で高速化可能性を検証した**第 1 世代試作（C1：尾エンティティ置換のみ＋バッチ内正尾集合フィルタ）**では、初期の独立計測プロトコルにおいて約 `6.01 倍` のエポック高速化という有望な速度見通しを得たものの、予備的な品質診断において**尾置換のみでは頭エンティティ予測精度が大きく低下する**こと、およびバッチ単位フィルタでは学習セット全体の真トリプルを厳格に除外できないことが露呈した（詳細は第 3 章 3.1 節で整理する；なお C1 は別プロトコルの探索試作であり、第 4 章の最終確認統計には合算しない）。
 
-第 2 に、この教訓を踏まえて頭尾の偏りとフィルタ不備を解消すべく構築した**第 2 世代設計（旧 A/B/C 実験：各正サンプルに対し頭 75 件＋尾 75 件を均等混合し、学習セット全体の真トリプルを厳格除外）**において、より反直感的な現象が発生した。統一された TransE モデルと公式データ分割の下で、この GPU テンソル負サンプリング（経路 **C**）は従来 CPU 経路 **A** に対して完全学習エポックを約 `8.45 倍` 短縮したにもかかわらず、図 1.1 に示す通り、公式テスト MRR は経路 **A** 比 `0.9226`（95% 信頼区間 `[0.9097, 0.9358]`、相対的に約 **`7.74%` 低下**）と大きく劣化した。さらに重要な点として、同じ「頭 75＋尾 75」規則を CPU 上で実行した対照経路 **B** でも同等の品質低下が生じていた。この事実は、**品質劣化の主因が GPU ハードウェア実行自体ではなく、GPU 化に伴って導入されたサンプリング規則の組織化方式にある**ことを強く示唆している。
+第 2 に、この教訓を踏まえて頭尾の偏りとフィルタ不備を解消すべく構築した**第 2 世代設計（旧 A/B/C 実験：各正サンプルに対し頭 75 件＋尾 75 件を均等混合し、学習セット全体の真トリプルを厳格除外）**において、より反直感的な現象が発生した。統一された TransE モデルと公式データ分割の下で、この頭尾混合 GPU 負サンプリングは既存 CPU ベースラインに対して完全学習エポックを約 `8.45 倍` 短縮したにもかかわらず、図 1.1 に示す通り、公式テスト MRR は既存 CPU ベースライン比 `0.9226`（相対的に約 **`7.74%` 低下**）と大きく劣化した。さらに重要な点として、同じ「頭 75＋尾 75」規則を CPU 上で実行した対照経路でも同等の品質低下が生じていた。この事実は、**品質劣化の主因が GPU ハードウェア実行自体ではなく、GPU 化に伴って導入されたサンプリング規則の組織化方式にある**ことを強く示唆している。
 
 ![旧 A/B/C 実験における方向別テスト MRR（動機図）](../../formal_v1/figures/abc-test-mrr-by-direction.png)
-*図 1.1：第 2 世代設計（旧 A/B/C 実験、3 ペアシード）における総合・頭・尾テスト MRR の比較。GPU 経路 C は完全エポックを約 8.45 倍高速化した一方、歴史的 CPU 経路 A に対しテスト MRR が約 7.74% 低下し、同一新規則の CPU 経路 B でも同様の劣化が生じている（各パネルの縦軸スケールは異なる；本図は問題提起の動機であり、第 4 章の 12 シード最終確認統計とは分離して扱う）。*
+*図 1.1：第 2 世代設計（旧 A/B/C 実験、3 ペアシード）における総合・頭・尾テスト MRR の比較。図中の A は既存 CPU ベースライン、B・C はそれぞれ頭尾 75＋75 混合規則の CPU・GPU 実行経路を表す。GPU 経路 C は完全エポックを約 8.45 倍高速化した一方、既存 CPU ベースライン A に対しテスト MRR が約 7.74% 低下し、同一新規則の CPU 経路 B でも同様の劣化が生じている（各パネルの縦軸スケールは異なる；本図は問題提起の動機であり、第 4 章の 12 シード最終確認統計とは分離して扱う）。*
 
 以上より、本研究が解決すべき本質的課題は、単に負サンプリングを GPU へ移植して計算を速めることではない。**GPU テンソル負サンプリングによる大幅な学習高速化を実現しつつ、その過程で生じる予測品質の劣化要因を統制実験によって特定・解消し、既存 CPU ベースラインと同等のリンク予測精度を維持できる実用的な設計と、その速度・品質トレードオフの厳密な定量化を確立すること**が求められる。
 
@@ -47,14 +46,14 @@
 
 ## 1.4 本研究の貢献
 
-本研究は、FB15k-237 公式分割・TransE（250 次元 L1・自己敵対的損失 `logistic_adv`）・単一 RTX 3070 環境における 2×2 機構要因検証（3 ペアシード）および 4 段階・全 204 タスク（12 ペアシード、欠損ペアなし）の独立プロセス統制確認実験を通じて、以下の 3 点の具体的貢献を提供する。
+本研究は、FB15k-237 公式分割・自己敵対的損失を用いる TransE モデル・単一 RTX 3070 環境における 2×2 機構要因検証（3 組のペアシード）および 4 段階・全 204 タスク（12 組のペアランダムシード、欠損ペアなし）の独立プロセス統制確認実験を通じて、以下の 3 点の具体的貢献を提供する（各項目の 95% 信頼区間を含む統計詳細は第 4 章で報告する）。
 
 1. **段階的試作から導かれた方向組織化の統制介入証拠**：
-   第 1 世代（C1 尾置換のみ）および第 2 世代（75＋75 混合での 7.74% 低下）の失敗を起点に、方向組織化と行内重複排除を直交分離する 2×2 機構実験を実施し、品質劣化の主要因が「同一行内での頭尾混合」にあることを突き止めた。12 ペアシードの最終確認において、同一 GPU 経路上で単方向組織化へ切り替える介入（**M00 → M10-GPU**）のみで、公式テスト MRR がペア幾何平均比 `1.0886`（95% 信頼区間 `[1.0853, 1.0918]`、約 `+8.86%`）改善することを実証した。さらに、固定パラメータアンカー観測により、頭尾件数が 50/50 でも自己敵対的 softmax 重みの約 `60%–61%` が頭側に偏る局所的手掛かりを示した（完全な因果証明とは位置づけない）。
-2. **品質劣化を解消しつつ大幅な高速化を達成する GPU テンソル負サンプリング設計（M10）**：
-   正トリプル提示ごとに頭・尾の一端をランダム選択し、同方向 150 件を重複許容・厳格真トリプル除外で一括生成する **M10-GPU** を設計・実装した。12 ペアシードの公式テストにおいて、**M10-GPU** は従来 CPU ベースライン **A** に対しテスト MRR ペア比 `0.9987`（95% 信頼区間 `[0.9958, 1.0017]`、平均 MRR `0.319066` vs `0.319469`）を達成し、第 2 世代で見られた約 7.74% の品質劣化をほぼ完全に解消するとともに、完全学習エポックを **`8.4368 倍`**（`[8.3489, 8.5255]`、`25.242 s → 2.992 s`）高速化した。
+   第 1 世代（C1 尾置換のみ）および第 2 世代（頭尾 75＋75 混合での約 7.74% 低下）の失敗を起点に、方向組織化と行内重複排除を直交分離する 2×2 機構実験を実施し、品質劣化の主要因が「同一行内での頭尾混合」にあることを突き止めた。12 ペアシードの最終確認において、同一 GPU 経路上で頭尾混合（**M00**）から単方向組織化（**M10**）へ切り替える介入のみで、公式テスト MRR がペア幾何平均比 **`1.0886`**（約 `+8.86%`）改善することを実証した。さらに、固定パラメータアンカー観測により、頭尾件数が 50/50 でも自己敵対的 softmax 重みの約 `60%–61%` が頭側に偏る局所的手掛かりを示した（完全な因果証明とは位置づけない）。
+2. **品質劣化を解消しつつ大幅な高速化を達成する単方向 GPU 負サンプリング設計（M10）**：
+   正トリプル提示ごとに頭・尾の一端をランダム選択し、同方向 150 件を重複許容・厳格真トリプル除外で一括生成する単方向 GPU 設計（**M10**）を実装した。12 ペアシードの公式テストにおいて、**M10** は既存 CPU ベースラインに対しテスト MRR ペア比 **`0.9987`**（平均 MRR `0.319066` vs `0.319469`）を達成し、第 2 世代で見られた約 7.74% の品質劣化をほぼ完全に解消するとともに、完全学習エポックを **`8.44 倍`**（`8.4368 倍`、`25.242 秒 → 2.992 秒`）高速化した。
 3. **階層的な効率要因分解と重複排除トレードオフの定量化**：
-   6 経路統制マトリクス（**A, M00, M10-GPU, M11-GPU, M10-CPU, M11-CPU**）と独立段階計測により、全体高速化（`8.44 倍`）と同一規則下での GPU 実行経路寄与（`M10-CPU / M10-GPU = 3.5532 倍`、`[3.5312, 3.5753]`）を明確に分離し、フルバッチ負サンプル生成が `414.730 ms → 7.074 ms` へ圧縮されたことを裏付けた。また、行内重複排除を加えた **M11-GPU** は 1 エポックあたり約 **`+21.98%`** の時間増（`1.2198 倍`）を伴う一方で追加品質利得が不明確（テスト MRR 比 `1.0016`、`[0.9987, 1.0045]`）であることを示し、**M10** の実用的優位性を明らかにした。さらに検証込み学習全体の壁時計時間では **`4.8644 倍`**（`8.070 時間 → 1.659 時間`）短縮され、固定頻度検証が M10 全体時間の約 **`46.2%`** を占める次期ボトルネックとなることも定量化した。
+   既存 CPU ベースライン・頭尾混合 GPU・単方向 GPU/CPU・重複排除 GPU/CPU の 6 経路統制マトリクスと独立段階計測により、全体高速化（`8.44 倍`）と同一規則下での GPU 実行経路寄与（`M10-CPU` 比 **`3.55 倍`**、`3.5532 倍`）を明確に分離し、フルバッチ負サンプル生成が `414.730 ms → 7.074 ms` へ圧縮されたことを裏付けた。また、行内重複排除を加えた **M11** は 1 エポックあたり約 **`+21.98%`** の時間増を伴う一方で明確な追加品質利得が認められず（M10 比テスト MRR `1.0016`）、**M10** の実用的優位性を明らかにした。さらに定期検証を含む学習全体の実行時間（壁時計時間）では **`4.86 倍`**（`8.070 時間 → 1.659 時間`）短縮され、固定頻度検証が M10 全体時間の約 **`46.2%`** を占める次期ボトルネックとなることも定量化した。
 
 なお、本研究は単方向負サンプリングや自己敵対的重み付け、バッチテンソル化そのものを新規アルゴリズムとして主張するものではなく、既存の知見 `[Sun2019, Zheng2020, Lerer2019, Mohoney2021]` との境界を明示した上で、指定された `muKG` 構成における統制介入証拠・品質維持実装・階層的効率帰属を成果の範囲とする。
 
@@ -64,9 +63,10 @@
 
 - **第 2 章（基礎知識と関連研究）**では、知識グラフ・リンク予測・Filtered 評価指標（MRR, Hits@k）、TransE および自己敵対的負サンプリング損失の数式定義を整理した上で、RotatE、DGL-KE、PyTorch-BigGraph、Marius 等の関連研究と本研究の境界を明確化し、既存 `muKG` 負サンプリングの構造的課題をまとめる。
 - **第 3 章（提案手法）**では、第 1 世代（C1 尾置換のみ）から第 2 世代（75＋75 混合）に至る設計経緯を整理した上で、2×2 機構要因分解、単方向 GPU テンソル負サンプリング（**M10 / M11**）のアルゴリズム詳細、および品質・速度を切り分ける 6 経路統制フレームワークを述べる。
-- **第 4 章（性能評価）**では、固定実験環境と 4 段階独立プロセスプロトコル（S/T/Q/E）および統計設計を定義し、予備・機構実験、12 ペアシード最終テスト品質、階層的実行効率・段階別時間内訳、および重複排除トレードオフ（M11 vs M10）の評価結果を詳細に報告する。
+- **第 4 章（性能評価）**では、固定実験環境と 4 段階独立プロセスプロトコル（S/T/Q/E）および統計設計（95% 信頼区間を含む）を定義し、予備・機構実験、12 ペアシード最終テスト品質、階層的実行効率・段階別時間内訳、および重複排除トレードオフ（M11 vs M10）の評価結果を詳細に報告する。
 - **第 5 章（考察と妥当性の脅威）**では、自己敵対的重み競合に関する局所的機構手掛かりを考察するとともに、関連研究との再対照、原確認プロトコル（M11 主判定）と本論文記述（M10 主結果）の統計的役割開示、テストセットの歴史的可視性や単一構成・固定予算等の妥当性の脅威を論じる。
 - **第 6 章（結論と今後の課題）**では、RQ1–RQ3 に対する最終回答を総括し、独立損失制御による機構因果検証、他モデル・大規模グラフへの拡張、および検証工程ボトルネック最適化に向けた今後の課題を提示する。
+
 
 ---
 
@@ -82,7 +82,7 @@ In practice, however, large-scale KGs are inherently sparse and incomplete, miss
 
 Because real-world knowledge evolves continuously and KGs expand in scale, KGE models require frequent retraining and hyperparameter iteration, making training efficiency a critical systems concern. Under the open-world assumption, only positive triples are observed in a KG; consequently, KGE training relies on **negative sampling**—corrupting the head or tail entity of each positive triple $(h, r, t)$ to construct contrastive negative triples. When combined with self-adversarial negative weighting `[Sun2019]` and a large negative-to-positive ratio ($k = 150$ in our target configuration), along with strict filtering to reject collisions against known true triples and iterative retry loops, negative sample preparation imposes substantial computational overhead.
 
-In the historical implementation of the `muKG` KGE framework (hereafter referred to as historical CPU **path A**), model forward and backward passes execute on the GPU, while negative candidate generation, true-triple filtering, retry loops, and tensor assembly remain on the CPU. As our stage-synchronized profiling later confirms (Section 4.4), under TransE training on FB15k-237 (batch size 5,000, $k = 150$), path **A** spends `414.730 ms` on negative sample generation out of a total `465.882 ms` per full batch, resulting in a mean full-epoch runtime of `25.242 s`. Negative sampling therefore constitutes the dominant runtime bottleneck, making its migration to tensorized GPU execution a direct path toward accelerating KGE training.
+In the **historical CPU baseline** of the `muKG` KGE framework, model forward and backward passes execute on the GPU, while negative candidate generation, true-triple filtering, retry loops, and tensor assembly remain on the CPU. As our stage-synchronized profiling later confirms (Section 4.4), under TransE training on FB15k-237 (batch size 5,000, $k = 150$), the historical CPU baseline spends `414.730 ms` on negative sample generation out of a total `465.882 ms` per full batch, resulting in a mean full-epoch runtime of `25.242 s`. Negative sampling therefore constitutes the dominant runtime bottleneck, making its migration to tensorized GPU execution a direct path toward accelerating KGE training.
 
 ## 1.2 Problem Statement: The Conflict Between GPU Speedup and Prediction Quality
 
@@ -90,10 +90,10 @@ At first glance, eliminating the CPU negative sampling bottleneck appears straig
 
 Indeed, our iterative effort to accelerate `muKG` negative sampling on the GPU encountered two distinct quality barriers. First, in a **first-generation exploratory GPU prototype (`C1`: tail-only corruption with batch-level positive tail-set filtering)**, an earlier separate runtime protocol confirmed strong acceleration potential (~`6.01×` epoch speedup), yet preliminary quality diagnostics revealed that **corrupting only tail entities markedly harmed head-entity link prediction** and that batch-level filtering failed to enforce strict training-set true-triple exclusion (detailed in Section 3.1; because `C1` used an earlier protocol, it serves strictly as design motivation and is never merged into the confirmation statistics in Chapter 4).
 
-Second, when we addressed both shortcomings in a **second-generation design (legacy `A/B/C`: fixed 75 head + 75 tail negatives per positive triple with strict full-triple training-set filtering)**, a more counter-intuitive conflict emerged. Under a unified TransE model and official FB15k-237 split, this tensorized GPU sampler (**path C**) accelerated full epochs by approximately `8.45×` over historical CPU **path A**, yet—as illustrated in Figure 1.1—its official test MRR fell to `0.9226` of path **A** (95% CI `[0.9097, 0.9358]`, a relative drop of approximately **`7.74%`**). Crucially, the matching CPU control (**path B**) executing the identical 75+75 rule suffered a comparable drop. This diagnostic split indicated that **the accuracy loss was driven not by GPU hardware execution itself, but by how negative sampling directions were organized under the new rule**.
+Second, when we addressed both shortcomings in a **second-generation mixed-direction design (legacy `A/B/C`: fixed 75 head + 75 tail negatives per positive triple with strict full-triple training-set filtering)**, a more counter-intuitive conflict emerged. Under a unified TransE model and official FB15k-237 split, this tensorized GPU sampler accelerated full epochs by approximately `8.45×` over the historical CPU baseline, yet—as illustrated in Figure 1.1—its official test MRR fell to `0.9226` of the CPU baseline (a relative drop of approximately **`7.74%`**). Crucially, the matching CPU control executing the identical 75+75 rule suffered a comparable drop. This diagnostic split indicated that **the accuracy loss was driven not by GPU hardware execution itself, but by how negative sampling directions were organized under the new rule**.
 
 ![Directional test MRR in legacy A/B/C experiments (motivation figure)](../../formal_v1/figures/abc-test-mrr-by-direction.png)
-*Figure 1.1: Overall, head, and tail test MRR in the second-generation legacy `A/B/C` experiments (3 paired seeds). While GPU path `C` accelerated full epochs by ~8.45× over historical CPU path `A`, test MRR dropped by ~7.74%, and the rule-matched CPU path `B` exhibited the same degradation. Vertical scales differ across panels; this figure motivates the redesign and is kept separate from the 12-seed confirmation statistics in Chapter 4.*
+*Figure 1.1: Overall, head, and tail test MRR in the second-generation legacy `A/B/C` experiments (3 paired seeds), where `A` denotes the historical CPU baseline and `B`/`C` denote the CPU and GPU executions of the 75+75 mixed-direction rule. While GPU path `C` accelerated full epochs by ~8.45× over baseline `A`, test MRR dropped by ~7.74%, and the rule-matched CPU control `B` exhibited the same degradation. Vertical scales differ across panels; this figure motivates the redesign and is kept separate from the 12-seed confirmation statistics in Chapter 4.*
 
 Consequently, the core challenge of this thesis goes beyond porting negative sampling to the GPU. We must **uncover why accelerated sampling designs degrade prediction quality, reorganize GPU negative sampling to suppress quality loss and recover accuracy comparable to the historical CPU baseline, and rigorously decompose both the speedups and the design trade-offs**.
 
@@ -110,14 +110,14 @@ The objective of this thesis is to accelerate TransE training in `muKG` through 
 
 ## 1.4 Contributions and Scope
 
-Through a 2×2 factorial mechanism study (3 paired seeds) and a four-stage, independent-process confirmation suite comprising 204/204 valid jobs across 12 paired seeds on FB15k-237, TransE (250d L1, `logistic_adv`), and a single RTX 3070, this thesis makes three bounded empirical and engineering contributions:
+Through a 2×2 factorial mechanism study (3 paired seeds) and a four-stage, independent-process confirmation suite comprising 204 valid jobs across 12 paired random seeds on FB15k-237, TransE with self-adversarial loss, and a single RTX 3070, this thesis makes three bounded empirical and engineering contributions (full statistical details, including 95% confidence intervals, are presented in Chapter 4):
 
 1. **Controlled Intervention Evidence Identifying Direction Organization as the Primary Quality Factor**:
-   Building from the Gen-1 (`C1` tail-only) and Gen-2 (75+75 mixed, `-7.74%` MRR) failures, our 2×2 mechanism decomposition orthogonalizes direction organization against within-row deduplication, showing that mixed head/tail rows drive the accuracy drop. In 12-seed confirmation, switching exclusively from mixed to single-direction rows on the identical GPU path (**M00 → M10-GPU**) raises official test MRR by a paired geometric mean ratio of `1.0886` (95% CI `[1.0853, 1.0918]`, ~`+8.86%`). Fixed-parameter anchor diagnostics further reveal that even with 50/50 head/tail counts, head negatives absorb ~`60%–61%` of total self-adversarial softmax weight—offering a local clue consistent with weight competition without claiming complete causal proof.
-2. **Quality-Preserving Tensorized GPU Negative Sampling Design (`M10-GPU`)**:
-   We design and evaluate **M10-GPU**, which randomly selects either head or tail per positive triple presentation and generates 150 same-direction negatives in GPU tensors with duplicates allowed and strict full-triple filtering (up to 64 retries with explicit failure). Across 12 paired seeds, **M10-GPU** achieves a paired test MRR ratio of `0.9987` relative to historical CPU baseline **A** (95% CI `[0.9958, 1.0017]`; mean MRR `0.319066` vs. `0.319469`), effectively eliminating the ~7.74% quality degradation while accelerating full training epochs by **`8.4368×`** (`[8.3489, 8.5255]`, reducing mean epoch time from `25.242 s` to `2.992 s`).
+   Building from the Gen-1 (`C1` tail-only) and Gen-2 (75+75 mixed, `-7.74%` MRR) failures, our 2×2 mechanism decomposition orthogonalizes direction organization against within-row deduplication, showing that mixed head/tail rows drive the accuracy drop. In 12-seed confirmation, switching exclusively from mixed rows (**M00**) to single-direction rows (**M10**) on the identical GPU path raises official test MRR by a paired geometric mean ratio of **`1.0886`** (~`+8.86%`). Fixed-parameter anchor diagnostics further reveal that even with 50/50 head/tail counts, head negatives absorb ~`60%–61%` of total self-adversarial softmax weight—offering a local clue consistent with weight competition without claiming complete causal proof.
+2. **Quality-Preserving Single-Direction GPU Negative Sampling Design (`M10`)**:
+   We design and evaluate a single-direction GPU sampler (**M10**) that randomly selects either head or tail per positive triple presentation and generates 150 same-direction negatives in GPU tensors with duplicates allowed and strict full-triple filtering (up to 64 retries with explicit failure). Across 12 paired seeds, **M10** achieves a paired test MRR ratio of **`0.9987`** relative to the historical CPU baseline (mean MRR `0.319066` vs. `0.319469`), effectively eliminating the ~7.74% quality degradation while accelerating full training epochs by **`8.44×`** (`8.4368×`, reducing mean epoch time from `25.242 s` to `2.992 s`).
 3. **Layered Efficiency Attribution and Deduplication Trade-off Quantification**:
-   Using a six-path controlled matrix (**A, M00, M10-GPU, M11-GPU, M10-CPU, M11-CPU**) and stage-synchronized timing, we separate overall scheme speedup (`8.44×`) from matched-rule GPU execution speedup (`M10-CPU / M10-GPU = 3.5532×`, `[3.5312, 3.5753]`) and verify that full-batch sampling drops from `414.730 ms` to `7.074 ms`. Comparing **M11-GPU** against **M10-GPU** shows that within-row deduplication increases epoch runtime by **`+21.98%`** (`1.2198×`) without establishing clear additional quality gain (test MRR ratio `1.0016`, `[0.9987, 1.0045]`), establishing **M10** as the preferred practical trade-off. End-to-end job wall-clock time drops by **`4.8644×`** (`8.070 h → 1.659 h`), exposing fixed-frequency validation (~**`46.2%`** of M10 wall-clock time) as the next system bottleneck.
+   Using a six-path controlled matrix (historical CPU baseline, mixed-direction GPU, single-direction GPU/CPU, and deduplicated GPU/CPU) and stage-synchronized timing, we separate overall scheme speedup (`8.44×`) from matched-rule GPU execution speedup (**`3.55×`**, `3.5532×` over rule-matched CPU sampling) and verify that full-batch sampling drops from `414.730 ms` to `7.074 ms`. Comparing **M11** against **M10** shows that within-row deduplication increases epoch runtime by **`+21.98%`** without establishing clear additional quality gain (test MRR ratio `1.0016`), establishing **M10** as the preferred practical trade-off. End-to-end training wall-clock time including periodic validation drops **`4.86×`** (`8.070 h → 1.659 h`), exposing fixed-frequency validation (~**`46.2%`** of M10 wall-clock time) as the next system bottleneck.
 
 In keeping with strict empirical scoping, this thesis does not claim single-direction sampling, self-adversarial weighting, or batched tensorization as novel algorithms `[Sun2019, Zheng2020, Lerer2019, Mohoney2021]`, nor does it extrapolate results unconditionally beyond the tested dataset, model, budget, and GPU hardware.
 
@@ -127,7 +127,7 @@ The remainder of this thesis is organized into five chapters and accompanying ap
 
 - **Chapter 2 (Background and Related Work)** formally defines KGs, link prediction, filtered ranking metrics (MRR and Hits@k), TransE, and self-adversarial loss; positions this work relative to RotatE, DGL-KE, PyTorch-BigGraph, NSCaching, SMORE, and Marius/MariusGNN; and analyzes the negative sampling bottleneck in existing `muKG`.
 - **Chapter 3 (Proposed Methodology)** traces the iterative progression from Gen-1 (`C1` tail-only) and Gen-2 (75+75 mixed) designs to the 2×2 mechanism decomposition, details the tensorized GPU sampling algorithms (**M10** and **M11**), and specifies the six-path controlled comparison matrix.
-- **Chapter 4 (Experimental Evaluation)** presents the fixed experimental setup, four-stage independent-process confirmation protocol (`S/T/Q/E`), and statistical methodology, followed by results from preliminary/mechanism studies, 12-seed confirmation quality, layered runtime/stage breakdowns, and the **M11 vs. M10** deduplication trade-off.
+- **Chapter 4 (Experimental Evaluation)** presents the fixed experimental setup, four-stage independent-process confirmation protocol (`S/T/Q/E`), and statistical methodology (including 95% confidence intervals), followed by results from preliminary/mechanism studies, 12-seed confirmation quality, layered runtime/stage breakdowns, and the **M11 vs. M10** deduplication trade-off.
 - **Chapter 5 (Discussion and Threats to Validity)** examines the self-adversarial weight-competition clue, revisits positioning against related work, transparently discloses statistical roles (original primary `M11` vs. post-result narrative focus `M10`), and discusses historical test visibility, scope boundaries, and operational threats to validity.
 - **Chapter 6 (Conclusion and Future Work)** closes RQ1–RQ3 directly and outlines targeted next steps in causal loss control, cross-model/large-graph generalization, and validation-stage acceleration.
 
