@@ -1,0 +1,74 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Research Background}
+\label{sec:background}
+
+Knowledge Graphs (KGs) represent real-world entities and their semantic relationships as structured triples $(h, r, t)$ denoting \emph{(head entity, relation, tail entity)}, serving as foundational infrastructure across search engines, recommender systems, question answering, biomedicine, and enterprise knowledge management~\cite{Ji2021}. Even as generative artificial intelligence and Large Language Models (LLMs) have become central to modern AI systems, the role of KGs has grown rather than diminished. Whereas LLMs encode statistical knowledge implicitly within model parameters, KGs store verifiable, updatable, and interpretable factual knowledge explicitly---making them indispensable external factual backbones for knowledge-enhanced reasoning, GraphRAG, fact verification, and hallucination mitigation~\cite{Pan2024}.
+
+In practice, however, large-scale KGs are inherently sparse and incomplete, missing many valid links among known entities. Knowledge Graph Embedding (KGE) bridges discrete symbolic graphs and modern neural systems by mapping entities and relations into low-dimensional continuous vector spaces~\cite{Ji2021}. Through a scoring function defined over entity and relation embeddings---exemplified by translational models such as TransE~\cite{Bordes2013}---KGE enables core downstream capabilities including link prediction (KG completion), entity alignment, and semantic retrieval.
+
+Because real-world knowledge evolves continuously and KGs expand in scale, KGE models require frequent retraining and hyperparameter iteration, making training efficiency a critical systems concern. Under the open-world assumption, only positive triples are observed in a KG; consequently, KGE training relies on \textbf{negative sampling}---corrupting the head or tail entity of each positive triple $(h, r, t)$ to construct contrastive negative triples. When combined with self-adversarial negative weighting~\cite{Sun2019} and a large negative-to-positive ratio ($k = 150$ in our target configuration), along with strict filtering to reject collisions against known true triples and iterative retry loops, negative sample preparation imposes substantial computational overhead.
+
+In the \textbf{historical CPU baseline} of the \texttt{muKG} KGE framework, model forward and backward passes execute on the GPU, while negative candidate generation, true-triple filtering, retry loops, and tensor assembly remain on the CPU. As our stage-synchronized profiling later confirms (Section~4.4), under TransE training on FB15k-237 (batch size 5,000, $k = 150$), the historical CPU baseline spends 414.730\,ms on negative sample generation out of a total 465.882\,ms per full batch, resulting in a mean full-epoch runtime of 25.242\,s. Negative sampling therefore constitutes the dominant runtime bottleneck, making its migration to tensorized GPU execution a direct path toward accelerating KGE training.
+
+\section{Problem Statement: The Conflict Between GPU Speedup and Prediction Quality}
+\label{sec:problem}
+
+At first glance, eliminating the CPU negative sampling bottleneck appears straightforward: vectorize candidate proposal, true-triple filtering, and retry loops into batch tensor operations on the GPU. However, negative sampling is not merely an interchangeable I/O preprocessing stage; it directly defines the distribution of negative training signals and the gradient competition inside the loss function. When hardware migration alters underlying sampling rules---such as corruption direction allocation, filtering scope, or within-row uniqueness---execution speed may increase dramatically at the expense of severe link prediction degradation.
+
+Indeed, our iterative effort to accelerate \texttt{muKG} negative sampling on the GPU encountered two distinct quality barriers. First, in a \textbf{first-generation exploratory GPU prototype (\texttt{C1}: tail-only corruption with batch-level positive tail-set filtering)}, an earlier separate runtime protocol confirmed strong acceleration potential ($\sim$6.01$\times$ epoch speedup), yet preliminary quality diagnostics revealed that \textbf{corrupting only tail entities markedly harmed head-entity link prediction} and that batch-level filtering failed to enforce strict training-set true-triple exclusion (detailed in Section~3.1; because \texttt{C1} used an earlier protocol, it serves strictly as design motivation and is never merged into the confirmation statistics in Chapter~4).
+
+Second, when we addressed both shortcomings in a \textbf{second-generation mixed-direction design (legacy \texttt{A/B/C}: fixed 75 head + 75 tail negatives per positive triple with strict full-triple training-set filtering)}, a more counter-intuitive conflict emerged. Under a unified TransE model and official FB15k-237 split, this tensorized GPU sampler accelerated full epochs by approximately 8.45$\times$ over the historical CPU baseline, yet---as illustrated in Figure~\ref{fig:abc_motivation}---its official test MRR fell to 0.9226 of the CPU baseline (a relative drop of approximately \textbf{7.74\%}). Crucially, the matching CPU control executing the identical 75+75 rule suffered a comparable drop. This diagnostic split indicated that \textbf{the accuracy loss was driven not by GPU hardware execution itself, but by how negative sampling directions were organized under the new rule}.
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/abc-test-mrr-by-direction.png}
+  \caption{Overall, head, and tail test MRR in the second-generation legacy \texttt{A/B/C} experiments (3 paired seeds), where \texttt{A} denotes the historical CPU baseline and \texttt{B}/\texttt{C} denote the CPU and GPU executions of the 75+75 mixed-direction rule. While GPU path \texttt{C} accelerated full epochs by $\sim$8.45$\times$ over baseline \texttt{A}, test MRR dropped by $\sim$7.74\%, and the rule-matched CPU control \texttt{B} exhibited the same degradation. Vertical scales differ across panels; this figure motivates the redesign and is kept separate from the 12-seed confirmation statistics in Chapter~4.}
+  \label{fig:abc_motivation}
+\end{figure}
+
+Consequently, the core challenge of this thesis goes beyond porting negative sampling to the GPU. We must \textbf{uncover why accelerated sampling designs degrade prediction quality, reorganize GPU negative sampling to suppress quality loss and recover accuracy comparable to the historical CPU baseline, and rigorously decompose both the speedups and the design trade-offs}.
+
+\section{Research Objectives and Progressive Research Questions}
+\label{sec:objectives}
+
+The objective of this thesis is to accelerate TransE training in \texttt{muKG} through tensorized GPU negative sampling while suppressing prediction quality degradation to maintain link prediction accuracy comparable to the historical CPU baseline. Mirroring the progressive trajectory of our investigation---from pursuing speedup, to confronting and diagnosing quality loss, to validating a quality-preserving accelerated design and its engineering trade-offs---we formulate three sequential Research Questions (RQs):
+
+\begin{description}[leftmargin=1.5em, style=nextline]
+  \item[\textbf{RQ1 (GPU Acceleration Feasibility and Emerging Quality Degradation)}]
+    To what extent can migrating \texttt{muKG} negative sampling to tensorized GPU execution accelerate KGE training, and what link prediction quality degradation arises under naive speed-first GPU sampling designs (tail-only corruption or mixed 75-head/75-tail rows)?
+  \item[\textbf{RQ2 (Root-Cause Localization and Quality-Preserving Redesign)}]
+    Which sampling-rule factor drives the sharp quality degradation observed in the accelerated design, and how should negative sampling be reorganized to suppress accuracy loss and recover link prediction quality comparable to the historical CPU baseline?
+  \item[\textbf{RQ3 (Post-Recovery Efficiency Attribution and Design Trade-offs)}]
+    Once prediction quality is recovered, how much speedup does the redesigned scheme achieve across full training epochs, matched-rule GPU vs.\ CPU execution paths, and end-to-end training jobs (including periodic validation)? Furthermore, what is the accuracy--runtime trade-off between enforcing within-row deduplication (\textbf{M11}) and allowing duplicates (\textbf{M10})?
+\end{description}
+
+\section{Contributions and Scope}
+\label{sec:contributions}
+
+Through a $2\times 2$ factorial mechanism study (3 paired seeds) and a four-stage, independent-process confirmation suite comprising 204 valid jobs across 12 paired random seeds on FB15k-237, TransE with self-adversarial loss, and a single RTX 3070, this thesis makes three bounded empirical and engineering contributions (full statistical details, including 95\% confidence intervals, are presented in Chapter~4):
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Controlled Intervention Evidence Identifying Direction Organization as the Primary Quality Factor:}
+    Building from the Gen-1 (\texttt{C1} tail-only) and Gen-2 (75+75 mixed, $-$7.74\% MRR) failures, our $2\times 2$ mechanism decomposition orthogonalizes direction organization against within-row deduplication, showing that mixed head/tail rows drive the accuracy drop. In 12-seed confirmation, switching exclusively from mixed rows (\textbf{M00}) to single-direction rows (\textbf{M10}) on the identical GPU path raises official test MRR by a paired geometric mean ratio of \textbf{1.0886} ($\sim$+8.86\%). Fixed-parameter anchor diagnostics further reveal that even with 50/50 head/tail counts, head negatives absorb $\sim$60\%--61\% of total self-adversarial softmax weight---offering a local clue consistent with weight competition without claiming complete causal proof.
+  \item \textbf{Quality-Preserving Single-Direction GPU Negative Sampling Design (\texttt{M10}):}
+    We design and evaluate a single-direction GPU sampler (\textbf{M10}) that randomly selects either head or tail per positive triple presentation and generates 150 same-direction negatives in GPU tensors with duplicates allowed and strict full-triple filtering (up to 64 retries with explicit failure). Across 12 paired seeds, \textbf{M10} achieves a paired test MRR ratio of \textbf{0.9987} relative to the historical CPU baseline (mean MRR 0.319066 vs.\ 0.319469), effectively eliminating the $\sim$7.74\% quality degradation while accelerating full training epochs by \textbf{8.44$\times$} (8.4368$\times$, reducing mean epoch time from 25.242\,s to 2.992\,s).
+  \item \textbf{Layered Efficiency Attribution and Deduplication Trade-off Quantification:}
+    Using a six-path controlled matrix (historical CPU baseline, mixed-direction GPU, single-direction GPU/CPU, and deduplicated GPU/CPU) and stage-synchronized timing, we separate overall scheme speedup (8.44$\times$) from matched-rule GPU execution speedup (\textbf{3.55$\times$}, 3.5532$\times$ over rule-matched CPU sampling) and verify that full-batch sampling drops from 414.730\,ms to 7.074\,ms. Comparing \textbf{M11} against \textbf{M10} shows that within-row deduplication increases epoch runtime by \textbf{+21.98\%} without establishing clear additional quality gain (test MRR ratio 1.0016), establishing \textbf{M10} as the preferred practical trade-off. End-to-end training wall-clock time including periodic validation drops \textbf{4.86$\times$} (8.070\,h $\rightarrow$ 1.659\,h), exposing fixed-frequency validation ($\sim$\textbf{46.2\%} of M10 wall-clock time) as the next system bottleneck.
+\end{enumerate}
+
+In keeping with strict empirical scoping, this thesis does not claim single-direction sampling, self-adversarial weighting, or batched tensorization as novel algorithms~\cite{Sun2019,Zheng2020,Lerer2019,Mohoney2021}, nor does it extrapolate results unconditionally beyond the tested dataset, model, budget, and GPU hardware.
+
+\section{Thesis Organization}
+\label{sec:organization}
+
+The remainder of this thesis is organized into five chapters and accompanying appendices:
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Chapter 2 (Background and Related Work)} formally defines KGs, link prediction, filtered ranking metrics (MRR and Hits@$k$), TransE, and self-adversarial loss; positions this work relative to RotatE, DGL-KE, PyTorch-BigGraph, NSCaching, SMORE, and Marius/MariusGNN; and analyzes the negative sampling bottleneck in existing \texttt{muKG}.
+  \item \textbf{Chapter 3 (Proposed Methodology)} traces the iterative progression from Gen-1 (\texttt{C1} tail-only) and Gen-2 (75+75 mixed) designs to the $2\times 2$ mechanism decomposition, details the tensorized GPU sampling algorithms (\textbf{M10} and \textbf{M11}), and specifies the six-path controlled comparison matrix.
+  \item \textbf{Chapter 4 (Experimental Evaluation)} presents the fixed experimental setup, four-stage independent-process confirmation protocol (\texttt{S/T/Q/E}), and statistical methodology (including 95\% confidence intervals), followed by results from preliminary/mechanism studies, 12-seed confirmation quality, layered runtime/stage breakdowns, and the \textbf{M11 vs.\ M10} deduplication trade-off.
+  \item \textbf{Chapter 5 (Discussion and Threats to Validity)} examines the self-adversarial weight-competition clue, revisits positioning against related work, transparently discloses statistical roles (original primary \texttt{M11} vs.\ post-result narrative focus \texttt{M10}), and discusses historical test visibility, scope boundaries, and operational threats to validity.
+  \item \textbf{Chapter 6 (Conclusion and Future Work)} closes RQ1--RQ3 directly and outlines targeted next steps in causal loss control, cross-model/large-graph generalization, and validation-stage acceleration.
+\end{itemize}

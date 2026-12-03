@@ -1,0 +1,101 @@
+% !TEX program = lualatex
+% ============================================================================
+% 修士論文 Overleaf プロジェクト（日本語版メインファイル）
+% Overleaf 設定: Menu -> Compiler -> LuaLaTeX / Main document -> main_ja.tex
+% ============================================================================
+\documentclass[a4paper,11pt,openany]{ltjsreport}
+
+\usepackage{geometry}
+\geometry{top=25mm, bottom=25mm, left=25mm, right=25mm}
+
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+% 行間・キャプション調整
+\renewcommand{\baselinestretch}{1.2}
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+\renewcommand{\contentsname}{目次}
+\renewcommand{\bibname}{参考文献}
+
+\begin{document}
+
+% ==================== 表紙（Title Page） ====================
+\begin{titlepage}
+  \centering
+  \vspace*{2.5cm}
+  {\Large 令和8年度 修士論文（草稿）\par}
+  \vspace{1.8cm}
+  {\LARGE\bfseries
+    知識グラフ埋め込み学習の高速化に向けた\\
+    GPU 負サンプリングの方向組織化と\\
+    品質・効率トレードオフの実証研究\par}
+  \vspace{0.8cm}
+  {\large --- \texttt{muKG} における TransE 学習を対象とした段階的設計と統制実験 ---\par}
+  \vfill
+  {\large
+    \begin{tabular}{rl}
+      所属・研究科： & （大学・研究科名を記入） \\
+      研究室： & （研究室名を記入） \\
+      指導教員： & （指導教員名を記入） \\
+      学籍番号： & （学籍番号を記入） \\
+      氏名： & （氏名を記入） \\
+      提出日： & 2027年2月（予定） \\
+    \end{tabular}
+  \par}
+  \vspace{1.5cm}
+\end{titlepage}
+
+% ==================== 前付（要旨・Abstract・目次） ====================
+\pagenumbering{roman}
+
+\chapter*{要旨}
+\addcontentsline{toc}{chapter}{要旨}
+
+知識グラフ埋め込み（KGE）は、不完全な知識グラフ（KG）のリンク予測や、現代の人工知能（AI）システムにおける外部知識活用を支える中核技術である。しかし、開世界仮定の下で自己敵対的負サンプリング（正トリプル 1 件あたり $k=150$ 件）を用いる KGE 学習では、候補生成・真トリプル除外・再試行に伴う計算負荷が極めて大きい。対象フレームワーク \texttt{muKG} の既存 CPU ベースラインでは、FB15k-237 上の TransE 学習（バッチサイズ 5,000）において 1 フルバッチあたり 414.730\,ms（ステップ全体 465.882\,ms、1 エポック 25.242 秒）が負サンプル生成に費やされており、学習全体の支配的ボトルネックとなっている。
+
+負サンプリングの GPU テンソル化は学習速度を大幅に改善しうる一方、速度優先の単純移行は深刻な予測品質劣化を招いた。初期の尾置換のみ GPU 試作（\textbf{C1}）では頭予測精度が大きく低下し、頭尾を均等配分して厳格フィルタを導入した第 2 世代の頭尾混合設計（各正サンプルに頭 75 件＋尾 75 件を混在）でも、完全エポックを約 8.45 倍高速化した反面、公式テスト MRR が既存 CPU ベースライン比 0.9226（約 \textbf{7.74\% 低下}）となり、同一新規則の CPU 対照経路でも同様に低下した。そこで方向組織化と行内重複排除を直交分離する $2\times 2$ 機構実験（3 組のペアシード）を実施した結果、品質劣化の主因は GPU 計算ではなく\textbf{同一行内での頭尾混合}にあることを特定した。これに基づき、正トリプル提示ごとに頭または尾の一端をランダム選択し、同方向 150 件を重複許容・厳格除外で一括生成する単方向 GPU 設計（\textbf{M10}）、および行内一意制約を加えた重複排除版（\textbf{M11}）と 6 経路統制評価枠組みを構築した。
+
+FB15k-237 上の自己敵対的損失を用いる TransE 学習および単一 RTX 3070 環境で全 204 タスク（12 組のペアランダムシード）の統制確認実験を実施した結果、単方向 GPU 設計 \textbf{M10} は既存 CPU ベースラインに対する公式テスト MRR ペア幾何平均比 \textbf{0.9987} を達成し、頭尾混合構成で見られた約 7.74\% の品質劣化をほぼ完全に解消した（同一 GPU 経路上で混合構成から単方向へ切り替える介入のみでテスト MRR が約 \textbf{+8.86\%} 改善）。速度面では、完全学習エポック全体で既存 CPU ベースライン比 \textbf{8.44 倍}（25.242 秒 $\rightarrow$ 2.992 秒）、同一サンプリング規則下の GPU/CPU 実行経路比較で \textbf{3.55 倍}の高速化を実現し、フルバッチ負サンプル生成を 414.730\,ms から 7.074\,ms へ圧縮した。一方、重複排除版 \textbf{M11} は毎輪 \textbf{+21.98\%} の時間増に対して明確な追加品質利得が認められず（M10 比テスト MRR 1.0016）、\textbf{M10} が優れた実用トレードオフを示した。さらに、定期検証を含む学習全体の実行時間（壁時計時間）も \textbf{4.86 倍}（8.070 時間 $\rightarrow$ 1.659 時間）短縮され、負サンプリング高速化後は固定頻度の検証処理（全体時間の約 \textbf{46.2\%}）が次期ボトルネックとなることも明らかになった。補足的な固定パラメータ診断では、頭尾混合行において件数が 50/50 でも頭負サンプルが自己敵対的 softmax 重みの約 60\%--61\% を占有する現象が観測され、尾側予測の顕著な劣化と整合する局所的機構手掛かりを得た。以上の結果は、KGE 負サンプリングの GPU 高速化において実行経路だけでなく方向組織化の設計が不可欠であることを示し、所測構成における精度と効率の両立に向けた実証的指針を提供する。
+
+\vspace{0.8em}
+\noindent\textbf{キーワード：} 知識グラフ埋め込み，負サンプリング，GPU 高速化，方向組織化，品質・効率トレードオフ
+
+\clearpage
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Knowledge Graph Embedding (KGE) is essential for completing sparse Knowledge Graphs (KGs) and supporting external factual knowledge in modern artificial intelligence systems. However, open-world training with self-adversarial negative sampling ($k = 150$ negatives per positive triple) incurs heavy overhead from candidate generation, true-triple filtering, and retry loops. In the historical CPU baseline of the \texttt{muKG} framework, TransE training on FB15k-237 (batch size 5,000) spends 414.730\,ms per full batch on negative sample generation out of 465.882\,ms total step time (25.242\,s/epoch), creating the dominant training bottleneck.
+
+While migrating negative sampling to GPU tensors accelerates training markedly, naive speed-first designs degraded link prediction accuracy: an initial tail-only GPU prototype (\textbf{C1}) impaired head-entity prediction, and a second-generation mixed-direction design (fixed 75 head + 75 tail negatives per row with strict full-triple filtering) sped up epochs by $\sim$8.45$\times$ while dropping official test MRR to 0.9226 of the CPU baseline ($\sim$\textbf{7.74\%} loss)---a drop replicated on the rule-matched CPU control. Through a $2\times 2$ mechanism study (3 paired seeds) decoupling direction organization from within-row deduplication, we identify mixed head/tail rows---not GPU execution---as the primary cause of quality loss. We then design a single-direction GPU sampler (\textbf{M10}, randomly selecting head or tail per positive triple presentation to generate 150 same-direction negatives with duplicates allowed and strict filtering), its deduplicated counterpart (\textbf{M11}), and a six-path controlled evaluation matrix.
+
+Across 204 independent confirmation jobs (12 paired random seeds) for TransE with self-adversarial loss on FB15k-237 and a single RTX 3070, \textbf{M10} attains a paired test MRR geometric mean ratio of \textbf{0.9987} relative to the historical CPU baseline, effectively eliminating the $\sim$7.74\% degradation, while switching from mixed to single-direction rows on the identical GPU path improves test MRR by $\sim$\textbf{+8.86\%} (1.0886). In efficiency, \textbf{M10} achieves \textbf{8.44$\times$} full-epoch speedup over the CPU baseline (25.242\,s $\rightarrow$ 2.992\,s) and \textbf{3.55$\times$} matched-rule GPU-over-CPU execution speedup, compressing full-batch sampling from 414.730\,ms to 7.074\,ms. Enforcing within-row deduplication (\textbf{M11}) adds \textbf{+21.98\%} epoch runtime without establishing clear additional quality gain (test MRR ratio 1.0016 over M10), confirming \textbf{M10} as the stronger practical trade-off. End-to-end training wall-clock time including periodic validation also drops \textbf{4.86$\times$} (8.070\,h $\rightarrow$ 1.659\,h), revealing fixed-frequency validation ($\sim$\textbf{46.2\%} of M10 wall-clock time) as the next system bottleneck. Supplementary fixed-parameter diagnostics further show that head negatives in mixed rows absorb $\sim$60\%--61\% of self-adversarial softmax weight despite equal 50/50 counts, providing a local clue consistent with the observed tail-prediction drop. Overall, these findings demonstrate that direction organization is as critical as execution hardware when accelerating KGE negative sampling, offering controlled empirical guidance for balancing efficiency and accuracy.
+
+\vspace{0.8em}
+\noindent\textbf{Keywords:} Knowledge Graph Embedding, Negative Sampling, GPU Acceleration, Direction Organization, Quality--Efficiency Trade-off
+
+\clearpage
+\tableofcontents
+\clearpage
+
+% ==================== 本文（Main Chapters） ====================
+\pagenumbering{arabic}
+
+\input{chapters/ch01_ja}
+% \input{chapters/ch02_ja} % 第2章以降を順次追加
+% \input{chapters/ch03_ja}
+% \input{chapters/ch04_ja}
+% \input{chapters/ch05_ja}
+% \input{chapters/ch06_ja}
+
+% ==================== 参考文献（Bibliography） ====================
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

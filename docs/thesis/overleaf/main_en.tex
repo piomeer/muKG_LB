@@ -1,0 +1,83 @@
+% !TEX program = pdflatex
+% ============================================================================
+% Master's Thesis Overleaf Project (English Main Document)
+% Overleaf Settings: Menu -> Compiler -> pdfLaTeX / Main document -> main_en.tex
+% ============================================================================
+\documentclass[a4paper,11pt,openany]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{top=25mm, bottom=25mm, left=25mm, right=25mm}
+
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+\renewcommand{\baselinestretch}{1.15}
+
+\begin{document}
+
+% ==================== Title Page ====================
+\begin{titlepage}
+  \centering
+  \vspace*{2.5cm}
+  {\Large Master's Thesis (Draft)\par}
+  \vspace{1.8cm}
+  {\LARGE\bfseries
+    Accelerating Knowledge Graph Embedding Training via\\
+    Direction-Organized GPU Negative Sampling:\\
+    A Controlled Study on Quality--Efficiency Trade-offs in \texttt{muKG}\par}
+  \vfill
+  {\large
+    \begin{tabular}{rl}
+      Department / School: & (Your University / Graduate School) \\
+      Laboratory: & (Your Laboratory) \\
+      Supervisor: & (Your Supervisor) \\
+      Student ID: & (Your Student ID) \\
+      Author: & (Your Name) \\
+      Date: & February 2027 (Tentative) \\
+    \end{tabular}
+  \par}
+  \vspace{1.5cm}
+\end{titlepage}
+
+% ==================== Front Matter ====================
+\pagenumbering{roman}
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Knowledge Graph Embedding (KGE) is essential for completing sparse Knowledge Graphs (KGs) and supporting external factual knowledge in modern artificial intelligence systems. However, open-world training with self-adversarial negative sampling ($k = 150$ negatives per positive triple) incurs heavy overhead from candidate generation, true-triple filtering, and retry loops. In the historical CPU baseline of the \texttt{muKG} framework, TransE training on FB15k-237 (batch size 5,000) spends 414.730\,ms per full batch on negative sample generation out of 465.882\,ms total step time (25.242\,s/epoch), creating the dominant training bottleneck.
+
+While migrating negative sampling to GPU tensors accelerates training markedly, naive speed-first designs degraded link prediction accuracy: an initial tail-only GPU prototype (\textbf{C1}) impaired head-entity prediction, and a second-generation mixed-direction design (fixed 75 head + 75 tail negatives per row with strict full-triple filtering) sped up epochs by $\sim$8.45$\times$ while dropping official test MRR to 0.9226 of the CPU baseline ($\sim$\textbf{7.74\%} loss)---a drop replicated on the rule-matched CPU control. Through a $2\times 2$ mechanism study (3 paired seeds) decoupling direction organization from within-row deduplication, we identify mixed head/tail rows---not GPU execution---as the primary cause of quality loss. We then design a single-direction GPU sampler (\textbf{M10}, randomly selecting head or tail per positive triple presentation to generate 150 same-direction negatives with duplicates allowed and strict filtering), its deduplicated counterpart (\textbf{M11}), and a six-path controlled evaluation matrix.
+
+Across 204 independent confirmation jobs (12 paired random seeds) for TransE with self-adversarial loss on FB15k-237 and a single RTX 3070, \textbf{M10} attains a paired test MRR geometric mean ratio of \textbf{0.9987} relative to the historical CPU baseline, effectively eliminating the $\sim$7.74\% degradation, while switching from mixed to single-direction rows on the identical GPU path improves test MRR by $\sim$\textbf{+8.86\%} (1.0886). In efficiency, \textbf{M10} achieves \textbf{8.44$\times$} full-epoch speedup over the CPU baseline (25.242\,s $\rightarrow$ 2.992\,s) and \textbf{3.55$\times$} matched-rule GPU-over-CPU execution speedup, compressing full-batch sampling from 414.730\,ms to 7.074\,ms. Enforcing within-row deduplication (\textbf{M11}) adds \textbf{+21.98\%} epoch runtime without establishing clear additional quality gain (test MRR ratio 1.0016 over M10), confirming \textbf{M10} as the stronger practical trade-off. End-to-end training wall-clock time including periodic validation also drops \textbf{4.86$\times$} (8.070\,h $\rightarrow$ 1.659\,h), revealing fixed-frequency validation ($\sim$\textbf{46.2\%} of M10 wall-clock time) as the next system bottleneck. Supplementary fixed-parameter diagnostics further show that head negatives in mixed rows absorb $\sim$60\%--61\% of self-adversarial softmax weight despite equal 50/50 counts, providing a local clue consistent with the observed tail-prediction drop. Overall, these findings demonstrate that direction organization is as critical as execution hardware when accelerating KGE negative sampling, offering controlled empirical guidance for balancing efficiency and accuracy.
+
+\vspace{0.8em}
+\noindent\textbf{Keywords:} Knowledge Graph Embedding, Negative Sampling, GPU Acceleration, Direction Organization, Quality--Efficiency Trade-off
+
+\clearpage
+\tableofcontents
+\clearpage
+
+% ==================== Main Chapters ====================
+\pagenumbering{arabic}
+
+\input{chapters/ch01_en}
+% \input{chapters/ch02_en} % Uncomment as later chapters are added
+% \input{chapters/ch03_en}
+% \input{chapters/ch04_en}
+% \input{chapters/ch05_en}
+% \input{chapters/ch06_en}
+
+% ==================== References ====================
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
