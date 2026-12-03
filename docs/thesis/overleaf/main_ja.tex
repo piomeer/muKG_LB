@@ -1,19 +1,21 @@
-% !TEX program = lualatex
+% !TEX program = uplatex
 % ============================================================================
-% 修士論文 Overleaf プロジェクト（日本語版メインファイル）
-% Overleaf 設定: Menu -> Compiler -> LuaLaTeX / Main document -> main_ja.tex
+% 修士論文 Overleaf プロジェクト（日本語版メインファイル・高速 upLaTeX 版）
+% Overleaf 設定: File -> Settings -> Compiler -> LaTeX / Main document -> main_ja.tex
+% （同階層の latexmkrc により uplatex + dvipdfmx で高速コンパイルされます）
 % ============================================================================
-\documentclass[a4paper,11pt,openany]{ltjsreport}
+\documentclass[a4paper,11pt,uplatex,dvipdfmx,openany]{jsreport}
 
 \usepackage{geometry}
 \geometry{top=25mm, bottom=25mm, left=25mm, right=25mm}
 
-\usepackage{graphicx}
+\usepackage[dvipdfmx]{graphicx}
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{cite}
-\usepackage[hidelinks]{hyperref}
+\usepackage[dvipdfmx,hidelinks]{hyperref}
+\usepackage{pxjahyper}
 
 % 行間・キャプション調整
 \renewcommand{\baselinestretch}{1.2}
