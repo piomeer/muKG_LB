@@ -11,13 +11,13 @@
 
 ## 論文題目（仮題）
 **知識グラフ埋め込み学習の高速化に向けた GPU 並列負例サンプリングの設計と精度・効率トレードオフの評価**
-*— muKG における TransE 学習を対象とした要因分析と比較評価 —*
+*— µKG における TransE 学習を対象とした要因分析と比較評価 —*
 
 ---
 
 ## 要旨
 
-知識グラフ埋め込み（KGE）は、不完全な知識グラフ（KG）のリンク予測や、現代の AI システムにおける外部知識活用を支える中核技術である。しかし、多数の負例を用いる自己敵対的負例サンプリング（正例 1 件あたり $k = 150$ 件）を用いた KGE 学習では、負例候補の生成・既知の正しいトリプルとの衝突除外・再試行に伴う計算負荷が極めて大きい。比較対象となる `muKG` の既存の CPU 実装（従来手法）では、FB15k-237 上の TransE 学習（バッチサイズ 5,000）において 1 フルバッチあたり 414.730 ms（ステップ全体 465.882 ms、1 エポック 25.242 秒）が負例生成に費やされており、学習全体の主要ボトルネックとなっている。
+知識グラフ埋め込み（KGE）は、不完全な知識グラフ（KG）のリンク予測や、現代の AI システムにおける外部知識活用を支える中核技術である。しかし、多数の負例を用いる自己敵対的負例サンプリング（正例 1 件あたり $k = 150$ 件）を用いた KGE 学習では、負例候補の生成・既知の正しいトリプルとの衝突除外・再試行に伴う計算負荷が極めて大きい。比較対象となる µKG の既存の CPU 実装（従来手法）では、FB15k-237 上の TransE 学習（バッチサイズ 5,000）において 1 フルバッチあたり 414.730 ms（ステップ全体 465.882 ms、1 エポック 25.242 秒）が負例生成に費やされており、学習全体の主要ボトルネックとなっている。
 
 負例サンプリングの GPU 並列化は学習時間を大幅に短縮しうる一方、速度優先の単純な並列設計は深刻なリンク予測精度の低下を招いた。初期の尾エンティティのみを置換する GPU 実装（C1）では頭エンティティの予測精度が大きく低下し、頭尾を均等配分して厳格フィルタを導入した頭尾混在型の実装（各正例に頭 75 件＋尾 75 件を混在）でも、1 エポック全体の学習を約 8.45 倍高速化した反面、テストデータに対する MRR が従来手法比 0.9226（約 **7.74% 低下**）となり、同一規則の CPU 実装でも同様に低下した。そこで頭・尾エンティティの置換方針と重複排除を分離する要因分析実験（アブレーション実験、3 組のペアシード）を実施した結果、精度低下の主因は GPU 計算ではなく**同一正例内での頭・尾負例の混在**にあることを特定した。これに基づき、正例ごとに頭または尾の一方のみをランダムに選択し、同方向 150 件を重複許容・厳格除外で一括生成する単方向 GPU 並列手法（M10）、および重複排除を加えた手法（M11）と 6 経路の比較評価枠組みを構築した。
 
@@ -37,7 +37,7 @@ FB15k-237 上の自己敵対的損失を用いる TransE 学習および単一 R
 
 実社会の知識は絶えず更新され、知識グラフの規模も拡大し続けるため、KGE モデルには定期的な再学習やハイパーパラメータ調整に耐えうる高い学習効率が求められる。しかし、知識グラフには観測された正しい事実（正例）のみが記録されており、誤った事実（負例）は明示的に与えられない。そのため学習時には、各正例の頭エンティティまたは尾エンティティを別のエンティティに置換し、誤った事実とみなす例（負例）を人工的に生成する**負例サンプリング**が不可欠となる。ここで、置換によって生成された候補は、偶然にも学習データ内に既に存在する正しいトリプル（**既知の正しいトリプル**）と衝突する場合があるため、衝突した候補を除外して作り直す処理（以下、**再試行**）が必要となる。さらに、モデルの予測スコアが高く見分けにくい負例ほど大きな重みを与えて学習する自己敵対的負例サンプリング `[Sun2019]` のように、正例1件あたり多数の負例を生成する手法では、この衝突判定と再試行に伴う計算負荷が極めて大きくなる。
 
-本研究が対象とする知識グラフ埋め込みフレームワーク `muKG` `[Luo2022muKG]` の既存の CPU 実装（以下、**従来手法**）では、モデル本体の計算自体は GPU 上で実行される一方、負例候補の生成、既知の正しいトリプルとの衝突判定および再試行処理が CPU 側で逐次実行されている。第 2 章で分析する通り、この負例サンプリング工程が1エポックあたりの学習時間の大半を占める主要なボトルネックとなっている。
+本研究が対象とする知識グラフ埋め込みフレームワーク µKG `[Luo2022muKG]` の既存の CPU 実装（以下、**従来手法**）では、モデル本体の計算自体は GPU 上で実行される一方、負例候補の生成、既知の正しいトリプルとの衝突判定および再試行処理が CPU 側で逐次実行されている。第 2 章で分析する通り、この負例サンプリング工程が1エポックあたりの学習時間の大半を占める主要なボトルネックとなっている。
 
 ## 1.2 問題提起
 
@@ -47,10 +47,10 @@ CPU 側における負例サンプリングのボトルネックを解消する�
 
 ## 1.3 研究目的と研究課題
 
-本研究の目的は、`muKG` における知識グラフ埋め込み学習の負例サンプリング処理を対象として、従来手法と同等のリンク予測精度を維持しつつ学習を大幅に高速化できる GPU 並列型の負例サンプリング手法を設計・実装することである。この目的を達成するため、本研究では以下の2つの研究課題を設定する。
+本研究の目的は、µKG における知識グラフ埋め込み学習の負例サンプリング処理を対象として、従来手法と同等のリンク予測精度を維持しつつ学習を大幅に高速化できる GPU 並列型の負例サンプリング手法を設計・実装することである。この目的を達成するため、本研究では以下の2つの研究課題を設定する。
 
 - **課題 1（GPU 並列化に伴う精度低下の原因解明）**
-  `muKG` の負例サンプリングを GPU 並列化する際にサンプリング規則を変更すると、なぜリンク予測精度が低下するのかを、同一規則下での CPU／GPU 比較および要因分析実験を通じて明らかにし、主要因が GPU 計算自体にあるのか頭・尾エンティティの置換方針にあるのかを特定する。
+  µKG の負例サンプリングを GPU 並列化する際にサンプリング規則を変更すると、なぜリンク予測精度が低下するのかを、同一規則下での CPU／GPU 比較および要因分析実験を通じて明らかにし、主要因が GPU 計算自体にあるのか頭・尾エンティティの置換方針にあるのかを特定する。
 - **課題 2（精度維持と高速化を両立する GPU 負例サンプリング手法の設計と実装）**
   課題 1 で特定した原因に基づき、従来手法と同等のリンク予測精度を維持しつつ学習時間を大幅に短縮できる GPU 並列型の負例サンプリング手法を設計・実装し、リンク予測精度ならびに1エポックあたりの学習時間および総学習時間によって定量的に評価する。
 
@@ -70,7 +70,7 @@ CPU 側における負例サンプリングのボトルネックを解消する�
 本論文は以下の6章から構成される。
 
 - **第 1 章（序論）**では、研究背景、問題提起、研究目的と研究課題、提案手法の概要、および本論文の構成について述べる。
-- **第 2 章（基礎知識と関連研究）**では、知識グラフ、リンク予測と評価指標、および負例サンプリングの基礎を説明した上で、関連研究との位置づけを整理し、`muKG` の従来手法における計算ボトルネックを分析する。
+- **第 2 章（基礎知識と関連研究）**では、知識グラフ、リンク予測と評価指標、および負例サンプリングの基礎を説明した上で、関連研究との位置づけを整理し、µKG の従来手法における計算ボトルネックを分析する。
 - **第 3 章（予備実験と提案手法）**では、予備実験および要因分析実験を通じて GPU 並列化に伴う精度低下の要因を分析し、提案手法の設計と実装を詳述する。
 - **第 4 章（性能評価）**では、統一した実験条件の下で提案手法と従来手法および他の GPU 化設計を対照評価し、リンク予測精度、1エポックあたりの学習時間および総学習時間、ならびに各設計要素のトレードオフを定量的に検証する。
 - **第 5 章（考察）**では、損失関数における重み分布の分析を通じて精度低下が生じる仕組みを考察するとともに、関連研究との比較および実験設計上の制約（妥当性への脅威）について議論する。
@@ -82,13 +82,13 @@ CPU 側における負例サンプリングのボトルネックを解消する�
 
 ## Working Title
 **Design and Accuracy--Efficiency Trade-off Evaluation of GPU-Parallel Negative Sampling for Accelerating Knowledge Graph Embedding Training**
-*--- A Factor Analysis and Comparative Study on TransE Training in muKG ---*
+*--- A Factor Analysis and Comparative Study on TransE Training in µKG ---*
 
 ---
 
 ## Abstract
 
-Knowledge Graph Embedding (KGE) is essential for completing incomplete Knowledge Graphs (KGs) and supporting external factual knowledge in modern AI systems. However, KGE training with self-adversarial negative sampling ($k = 150$ negative examples per positive example) incurs heavy overhead from candidate generation, collision filtering against known true triples, and retry loops. In the existing CPU implementation of `muKG` (the **conventional method**), TransE training on FB15k-237 (batch size 5,000) spends 414.730 ms per full batch on negative-example generation out of 465.882 ms total step time (25.242 s per epoch), making negative sampling the dominant training bottleneck.
+Knowledge Graph Embedding (KGE) is essential for completing incomplete Knowledge Graphs (KGs) and supporting external factual knowledge in modern AI systems. However, KGE training with self-adversarial negative sampling ($k = 150$ negative examples per positive example) incurs heavy overhead from candidate generation, collision filtering against known true triples, and retry loops. In the existing CPU implementation of µKG (the **conventional method**), TransE training on FB15k-237 (batch size 5,000) spends 414.730 ms per full batch on negative-example generation out of 465.882 ms total step time (25.242 s per epoch), making negative sampling the dominant training bottleneck.
 
 While GPU parallelization of negative sampling can markedly accelerate training, naive speed-first designs caused severe drops in link prediction accuracy: an initial tail-only GPU prototype (**C1**) degraded head-entity prediction, and a mixed-direction design (fixed 75 head + 75 tail negative examples per positive example with strict filtering) sped up per-epoch training by $\sim$8.45$\times$ while dropping test MRR to 0.9226 of the conventional method ($\sim$**7.74% loss**)—a drop replicated on the rule-matched CPU implementation. Through an ablation study (3 paired seeds) decoupling head/tail replacement policy from within-row deduplication, we identify mixed head/tail negative examples within the same positive example—not GPU execution—as the primary cause of accuracy loss. We then design a single-direction GPU-parallel method (**M10**, randomly selecting head or tail per positive example to generate 150 same-direction negative examples in parallel with duplicates allowed and strict filtering), its deduplicated counterpart (**M11**), and a six-path comparative evaluation framework.
 
@@ -108,7 +108,7 @@ However, large-scale real-world KGs are inherently incomplete, missing many vali
 
 Because real-world knowledge continuously evolves and KGs keep growing, KGE models require high training efficiency to support periodic retraining and hyperparameter tuning. However, KGs record only observed positive examples and do not explicitly provide negative examples. Consequently, training relies on **negative sampling**, which replaces either the head entity or the tail entity of each positive example to artificially construct examples treated as false facts (negative examples). Because randomly generated candidates may happen to collide with **known true triples** already present in the training data, colliding candidates must be filtered out and redrawn (hereafter referred to as **retries**). Furthermore, in methods that generate a large number of negative examples per positive example—such as self-adversarial negative sampling `[Sun2019]`, which assigns larger weights to harder negative examples with higher model prediction scores—the computational overhead of collision checking and retries becomes extremely large.
 
-This thesis focuses on the existing CPU implementation (hereafter referred to as the **conventional method**) of the KGE framework `muKG` `[Luo2022muKG]`. In the conventional method, model computation executes on the GPU, whereas negative-candidate generation, collision checks against known true triples, and retry processing are executed sequentially on the CPU. As analyzed in Chapter 2, this negative sampling stage accounts for the majority of per-epoch training time and constitutes the primary bottleneck.
+This thesis focuses on the existing CPU implementation (hereafter referred to as the **conventional method**) of the KGE framework µKG `[Luo2022muKG]`. In the conventional method, model computation executes on the GPU, whereas negative-candidate generation, collision checks against known true triples, and retry processing are executed sequentially on the CPU. As analyzed in Chapter 2, this negative sampling stage accounts for the majority of per-epoch training time and constitutes the primary bottleneck.
 
 ## 1.2 Problem Statement
 
@@ -118,10 +118,10 @@ Yet negative sampling is not a mere data preprocessing step; it directly shapes 
 
 ## 1.3 Research Objective and Research Questions
 
-The objective of this thesis is to design and implement a GPU-parallel negative sampling method for KGE training in `muKG` that significantly accelerates training while maintaining link prediction accuracy comparable to the conventional method. To achieve this objective, this thesis addresses two research questions:
+The objective of this thesis is to design and implement a GPU-parallel negative sampling method for KGE training in µKG that significantly accelerates training while maintaining link prediction accuracy comparable to the conventional method. To achieve this objective, this thesis addresses two research questions:
 
 - **Question 1 (Identifying the cause of accuracy degradation under GPU parallelization)**:
-  Clarify why modifying sampling rules during GPU parallelization of `muKG` negative sampling degrades link prediction accuracy, and determine through matched-rule CPU/GPU comparisons and ablation experiments whether the primary factor lies in GPU execution itself or in the head/tail replacement policy.
+  Clarify why modifying sampling rules during GPU parallelization of µKG negative sampling degrades link prediction accuracy, and determine through matched-rule CPU/GPU comparisons and ablation experiments whether the primary factor lies in GPU execution itself or in the head/tail replacement policy.
 - **Question 2 (Designing and implementing an accuracy-preserving and fast GPU negative sampling method)**:
   Based on the cause identified in Question 1, design and implement a GPU-parallel negative sampling method that substantially reduces training time while maintaining link prediction accuracy comparable to the conventional method, and evaluate it quantitatively in terms of link prediction accuracy as well as per-epoch training time and total training time.
 
@@ -141,7 +141,7 @@ The proposed method redesigns and implements the negative sampling pipeline—wh
 This thesis consists of six chapters:
 
 - **Chapter 1 (Introduction)** presents the research background, problem statement, research objective and questions, overview of the proposed method, and thesis organization.
-- **Chapter 2 (Preliminaries and Related Work)** introduces knowledge graphs, link prediction and evaluation metrics, and negative sampling, positions this work relative to related studies, and analyzes the computational bottleneck in the conventional `muKG` method.
+- **Chapter 2 (Preliminaries and Related Work)** introduces knowledge graphs, link prediction and evaluation metrics, and negative sampling, positions this work relative to related studies, and analyzes the computational bottleneck in the conventional µKG method.
 - **Chapter 3 (Preliminary Experiments and Proposed Method)** analyzes the factors behind accuracy degradation under GPU parallelization via preliminary and ablation experiments, and details the design and implementation of the proposed method.
 - **Chapter 4 (Performance Evaluation)** evaluates the proposed method against the conventional method and other GPU parallelization designs under unified experimental conditions, quantitatively assessing link prediction accuracy, per-epoch training time and total training time, and design trade-offs.
 - **Chapter 5 (Discussion)** examines the mechanism behind accuracy degradation through loss-weight distribution analysis, compares the findings with related work, and discusses limitations and threats to validity.
