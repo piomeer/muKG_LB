@@ -107,3 +107,16 @@ grid: [276, 1, 1] block: [256, 1, 1] | void at::native::(anonymous namespace)::d
 - **图 1（极简数字样例 `1, 4, 7` 图）**：[01_toy_example_1_4_7.png](file:///home/mahe/muKG_LB/figs/kernel_confidence/01_toy_example_1_4_7.png)
 - **图 2（RTX 3070 真实线程数值走查图）**：[02_rtx3070_concrete_thread_trace.png](file:///home/mahe/muKG_LB/figs/kernel_confidence/02_rtx3070_concrete_thread_trace.png)
 - **图 3（静态推导 vs CUPTI 抓包逐项对账卡）**：[03_static_vs_cupti_scorecard.png](file:///home/mahe/muKG_LB/figs/kernel_confidence/03_static_vs_cupti_scorecard.png)
+
+---
+
+## 第五部分：源码与实跑结果截图套图（PPT 直接可用）
+
+| 序号 | 对应汇报部分 | 截图内容说明 | 文件链接 |
+|---|---|---|---|
+| 1 | 第 1 层 1.1 | 项目入口调用链（`confirmation_jobs.py` → `runtime.py`） | [01_part1_project_entry_chain.png](file:///home/mahe/muKG_LB/figs/kernel_confidence_screenshots/01_part1_project_entry_chain.png) |
+| 2 | 第 1 层 1.2 | `PolicySampler.generate` 两处 `torch.randint` 与职责边界 | [02_part1_mechanism_sampling_randint.png](file:///home/mahe/muKG_LB/figs/kernel_confidence_screenshots/02_part1_mechanism_sampling_randint.png) |
+| 3 | 第 1 层 1.3–1.4 | PyTorch 32-bit 4-路分发、`calc_execution_policy` 与 Kernel 发射 | [03_part1_pytorch_dispatch_and_policy.png](file:///home/mahe/muKG_LB/figs/kernel_confidence_screenshots/03_part1_pytorch_dispatch_and_policy.png) |
+| 4 | 第 1 层 1.5 | `distribution_elementwise_grid_stride_kernel` 与取模映射源码 | [04_part1_grid_stride_kernel_and_mod.png](file:///home/mahe/muKG_LB/figs/kernel_confidence_screenshots/04_part1_grid_stride_kernel_and_mod.png) |
+| 5 | 第 2 层 2.1 | 实验室 RTX 3070 实机 CUPTI 抓包命令与 3 行原始输出 | [05_part2_rtx3070_cupti_terminal.png](file:///home/mahe/muKG_LB/figs/kernel_confidence_screenshots/05_part2_rtx3070_cupti_terminal.png) |
+| 6 | 第 2 层 2.2 | 本机完整内核符号与 CPU → CUDA Runtime → GPU 关联链实测输出 | [06_part2_local_full_trace_correlation.png](file:///home/mahe/muKG_LB/figs/kernel_confidence_screenshots/06_part2_local_full_trace_correlation.png) |
