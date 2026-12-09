@@ -10,18 +10,25 @@
 \geometry{top=25mm, bottom=25mm, left=25mm, right=25mm}
 
 \usepackage[dvipdfmx]{graphicx}
-\usepackage{amsmath, amssymb}
+\usepackage{amsmath, amssymb, amsthm}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{cite}
 \usepackage[dvipdfmx,hidelinks]{hyperref}
 \usepackage{pxjahyper}
 
+\theoremstyle{definition}
+\newtheorem{definition}{定義}[chapter]
+\newcounter{alg}[chapter]
+\renewcommand{\thealg}{\thechapter.\arabic{alg}}
+
 % 行間・キャプション調整
 \renewcommand{\baselinestretch}{1.2}
 \renewcommand{\figurename}{図}
 \renewcommand{\tablename}{表}
 \renewcommand{\contentsname}{目次}
+\renewcommand{\listfigurename}{図目次}
+\renewcommand{\listtablename}{表目次}
 \renewcommand{\bibname}{参考文献}
 
 \begin{document}
@@ -84,12 +91,16 @@ Across 204 independent evaluation jobs (12 paired random seeds) for TransE with 
 \clearpage
 \tableofcontents
 \clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
 
 % ==================== 本文（Main Chapters） ====================
 \pagenumbering{arabic}
 
 \input{chapters/ch01_ja}
-% \input{chapters/ch02_ja} % 第2章以降を順次追加
+\input{chapters/ch02_ja}
 % \input{chapters/ch03_ja}
 % \input{chapters/ch04_ja}
 % \input{chapters/ch05_ja}

@@ -1,0 +1,268 @@
+\chapter{基礎知識と関連研究}
+\label{ch:background}
+
+\section{まえがき}
+\label{sec:ch2_preface}
+
+本章では，本研究で対象とする知識グラフ埋め込み（Knowledge Graph Embedding: KGE）および負例サンプリングの基礎知識を整理し，関連研究と本研究の位置づけを明らかにした上で，$\mu$KG の従来手法における計算ボトルネックを分析する．
+まず，第~\ref{sec:kg_lp}~節では知識グラフと開世界仮定を定義し，リンク予測タスクと標準的な評価指標について述べる．次に，第~\ref{sec:kge_ns}~節では代表的な KGE モデルである TransE と，本研究で用いる自己敵対的負例サンプリングおよび損失関数を説明する．続いて，第~\ref{sec:related_work}~節では負例サンプリング戦略と学習高速化に関する主要な関連研究を整理し，本研究との違いを明確にする．さらに，第~\ref{sec:conventional_mukg}~節では $\mu$KG の従来手法における学習処理の流れとアルゴリズムを詳述し，その計算ボトルネックおよび GPU 並列化に向けた問題点を示す．最後に，第~\ref{sec:ch2_summary}~節で本章をまとめる．
+
+\section{知識グラフとリンク予測}
+\label{sec:kg_lp}
+
+\subsection{知識グラフと開世界仮定}
+\label{subsec:kg_owa}
+
+知識グラフ（Knowledge Graph: KG）とは，実世界の人物・場所・概念などの対象を頂点（\textbf{エンティティ}），対象同士の結びつきをラベル付き有向辺（\textbf{関係}）として表現したグラフ構造の知識基盤である~\cite{Ji2021}．本論文では，知識グラフおよびその基本データ単位である\textbf{トリプル}を以下のように定義する．
+
+\begin{definition}[知識グラフとトリプル]
+\label{def:kg_triple}
+エンティティの有限集合を $\mathcal{E}$，関係の有限集合を $\mathcal{R}$ とするとき，知識グラフ $\mathcal{G} = (\mathcal{E}, \mathcal{R}, \mathcal{T})$ は，観測された事実の集合 $\mathcal{T} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}$ によって定義される．集合 $\mathcal{T}$ の各要素 $(h, r, t)$ を\textbf{トリプル}と呼び，$h \in \mathcal{E}$ を\textbf{頭エンティティ}，$r \in \mathcal{R}$ を\textbf{関係}，$t \in \mathcal{E}$ を\textbf{尾エンティティ}と呼ぶ．
+\end{definition}
+
+具体例を図~\ref{fig:kg_lp} に示す．図中の「東京は日本の首都である」という事実は $(\text{東京},\,\text{首都である},\,\text{日本})$ のように 1 件のトリプルとして表される．同様に，$(\text{日本},\,\text{位置する},\,\text{アジア})$ や $(\text{大阪},\,\text{位置する},\,\text{日本})$ も，知識グラフ内に観測されている正しい事実（\textbf{正例}）である．
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig2_1_kg_link_prediction_ja.png}
+  \caption{知識グラフにおける観測済みの正例（実線矢印）と欠損リンクの予測例（破線矢印）．既存のトリプルから $(\text{東京},\,\text{位置する},\,?)$ の欠損した尾エンティティ「アジア」を推論する処理がリンク予測である．}
+  \label{fig:kg_lp}
+\end{figure}
+
+ここで重要な前提が\textbf{開世界仮定（Open-World Assumption）}である．現実世界の大規模な知識グラフは，あらゆる正しい事実を網羅しているわけではない．たとえば図~\ref{fig:kg_lp} の例では，$(\text{東京},\,\text{位置する},\,\text{アジア})$ という事実は現実には正しいにもかかわらず，グラフ上では辺が欠落している．開世界仮定とは，知識グラフに記録されていないトリプル $(h, r, t) \notin \mathcal{T}$ を直ちに「誤った事実」とはみなさず，「未観測の事実」として扱う前提を指す~\cite{Ji2021}．この前提により，知識グラフの学習データには正例のみが与えられ，明示的な誤り（負例）は含まれない．
+
+\subsection{リンク予測タスクと評価指標}
+\label{subsec:lp_metrics}
+
+不完全な知識グラフから欠損した事実を補う代表的なタスクが\textbf{リンク予測（知識グラフ補完）}である~\cite{Bordes2013}．リンク予測では，テスト用の正例 $(h, r, t)$ に対して，頭エンティティを隠した\textbf{頭側予測} $(?, r, t)$ および尾エンティティを隠した\textbf{尾側予測} $(h, r, ?)$ の2種類のクエリを作成する．尾側予測 $(h, r, ?)$ の場合，モデルが全エンティティ $e \in \mathcal{E}$ を順に当てはめてトリプル $(h, r, e)$ の正しさの度合い（予測スコア）を計算し，スコアの良い順に全エンティティを並べ替えて正解エンティティ $t$ の順位を求める．頭側予測 $(?, r, t)$ についても同様に，正解エンティティ $h$ の順位を求める．
+
+ただし，1つのクエリに対して正解が複数存在する場合がある．たとえば $(\text{日本},\,\text{都市を持つ},\,?)$ に対して「東京」だけでなく「大阪」も知識グラフに存在する正しい事実であれば，「大阪」が「東京」より上位に順位付けされてもモデルの誤りとはいえない．そこで標準的な評価では，評価対象の正解以外の\textbf{既知の正しいトリプル}をランキング比較の候補から除外する\textbf{フィルタ設定（Filtered 設定）}~\cite{Bordes2013} が用いられる．具体的には，検証時には訓練・検証データ内の既知の正しいトリプルを除外し，テスト時には訓練・検証・テストデータすべての既知の正しいトリプルを除外する．また，正解エンティティと同スコアの候補が複数存在する場合は，同順位の中央値を用いる平均同順位ランキング（average tie rank）で順位 $\mathrm{rank}_i$ を算出する．
+
+全 $N$ 件の評価クエリ（頭側と尾側の双方を含む）に対する順位 $\mathrm{rank}_1, \dots, \mathrm{rank}_N$ から，リンク予測精度の標準指標である \textbf{MRR（平均逆順位）} および \textbf{Hits@$k$} を以下のように定義する．
+
+\begin{definition}[MRR（平均逆順位）]
+\label{def:mrr}
+評価クエリ総数を $N$，第 $i$ 番目のクエリにおける正解エンティティのフィルタ設定後の順位を $\mathrm{rank}_i \ge 1$ とするとき，MRR（Mean Reciprocal Rank）を式~(\ref{eq:mrr}) で定義する．
+\begin{equation}
+  \mathrm{MRR} = \frac{1}{N}\sum_{i=1}^{N}\frac{1}{\mathrm{rank}_i}.
+  \label{eq:mrr}
+\end{equation}
+\end{definition}
+
+\begin{definition}[Hits@$k$]
+\label{def:hitsk}
+正の整数 $k$（代表的には $k \in \{1, 3, 10\}$）に対し，正解エンティティの順位が上位 $k$ 位以内に入るクエリの割合を式~(\ref{eq:hitsk}) で定義する．ここで $\mathbb{I}(\cdot)$ は条件を満たすとき $1$，そうでないとき $0$ を返す指示関数である．
+\begin{equation}
+  \mathrm{Hits@}k = \frac{1}{N}\sum_{i=1}^{N}\mathbb{I}(\mathrm{rank}_i \le k).
+  \label{eq:hitsk}
+\end{equation}
+\end{definition}
+
+MRR および Hits@$k$ はいずれも $0$ から $1$ の値を取り，$1$ に近いほどリンク予測精度が高いことを意味する．たとえば，正解が常に 1 位であれば $\mathrm{MRR}=1.0$ となり，平均的に 2 位付近であれば $\mathrm{MRR}\approx 0.5$ となる．
+
+また，リンク予測の研究では，データセットをあらかじめ訓練・検証・テストの3つに分けた\textbf{標準データ分割}を用いるのが一般的である．代表的なベンチマークデータセットとして，Freebase から逆関係によるデータ漏洩を除去して構築された \textbf{FB15k-237}~\cite{Toutanova2015} がある．実際の学習では，一定のエポック間隔ごとに検証データでリンク予測精度を測定する\textbf{定期検証}を行い，検証データに対する MRR が最も高かった時点のモデル（チェックポイント）を選択した上で，テストデータによる最終評価を実施する．
+
+\section{知識グラフ埋め込みモデルと負例サンプリング}
+\label{sec:kge_ns}
+
+\subsection{知識グラフ埋め込みと TransE}
+\label{subsec:kge_transe}
+
+知識グラフ埋め込み（KGE）は，各エンティティ $e \in \mathcal{E}$ および各関係 $r \in \mathcal{R}$ をそれぞれ $d$ 次元の連続ベクトル $\mathbf{e}_e \in \mathbb{R}^d$，$\mathbf{e}_r \in \mathbb{R}^d$ に写像し，ベクトル間の演算でトリプルの妥当性を評価する枠組みである~\cite{Ji2021}．中でも \textbf{TransE}~\cite{Bordes2013} は，関係をエンティティ空間上の平行移動としてモデル化する最も基本的かつ広く利用されている KGE モデルである．
+
+\begin{definition}[TransE のスコア関数]
+\label{def:transe}
+トリプル $(h, r, t)$ の頭エンティティ・関係・尾エンティティの埋め込みベクトルをそれぞれ $\mathbf{e}_h, \mathbf{e}_r, \mathbf{e}_t \in \mathbb{R}^d$，マージン定数を $\gamma > 0$ とする．本論文で対象とする $\mu$KG の TransE 実装~\cite{Luo2022muKG} では，L1 距離に基づくスコア関数 $z(h, r, t)$ を式~(\ref{eq:transe}) で定義する．
+\begin{equation}
+  z(h, r, t) = \|\mathbf{e}_h + \mathbf{e}_r - \mathbf{e}_t\|_1 - \gamma.
+  \label{eq:transe}
+\end{equation}
+\end{definition}
+
+図~\ref{fig:transe} に TransE の学習の考え方を示す．式~(\ref{eq:transe}) の定義では，正例 $(h, r, t)$ に対して $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ となるように L1 距離 $\|\mathbf{e}_h + \mathbf{e}_r - \mathbf{e}_t\|_1$ を小さく（すなわち $z(h,r,t)$ を負の方向へ小さく）学習し，逆に誤った例である負例 $(h, r, t')$ に対してはその距離を大きく（$z(h,r,t')$ を大きく）引き離すように埋め込みベクトルを更新する．なお，文献によっては式~(\ref{eq:transe}) の符号を反転させ「スコアが大きいほど正例らしい」と表記する場合もあるが，本論文では $\mu$KG の実装と整合させるため式~(\ref{eq:transe}) の距離ベース表記を用いる．
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.88\linewidth]{figures/fig2_2_transe_ja.png}
+  \caption{TransE における連続ベクトル空間上の平行移動の概念図．正例 $(h, r, t)$ は $\mathbf{e}_h + \mathbf{e}_r$ と $\mathbf{e}_t$ の距離が近づくように，負例 $(h, r, t')$ は $\mathbf{e}_{t'}$ が遠ざかるように学習される．}
+  \label{fig:transe}
+\end{figure}
+
+\subsection{負例サンプリングと自己敵対的損失}
+\label{subsec:ns_self_adv}
+
+開世界仮定の下では訓練データに正例しか存在しないため，正例のみを最小化すると全エンティティのベクトルが同一の点へ縮退してしまう．これを防ぐため，各正例 $(h_i, r_i, t_i)$ に対して頭エンティティまたは尾エンティティを別のエンティティ $e' \in \mathcal{E}$ に置換し，$K$ 件の人工的な\textbf{負例} $(h'_{ij}, r_i, t'_{ij})\ (j=1,\dots,K)$ を生成する\textbf{負例サンプリング}が行われる．
+
+負例サンプリングの設計には，計算速度だけでなくリンク予測精度にも関わる複数の構成要素が含まれる．第 1 に，ランダムに選んだ置換候補が偶然にも訓練データ内の\textbf{既知の正しいトリプル}と一致した場合，それを誤りとして学習すると正しい知識を破壊してしまうため，既知の正しいトリプルとの衝突を除外して作り直す\textbf{再試行}が必要となる．第 2 に，1件の正例に対する $K$ 件の負例について，頭側置換と尾側置換をどのように配分するかという\textbf{頭・尾エンティティの置換方針}がある．第 3 に，同一の正例に対する $K$ 件の負例の中で同じ候補が複数回現れることを認める\textbf{重複を許すサンプリング}とするか，すべて異なる候補に限定する\textbf{重複排除}を行うかという選択がある．
+
+さらに近年では，生成した $K$ 件の負例をすべて均等に扱うのではなく，モデルの予測から見て「正例と見分けにくい負例」ほど重視して学習する\textbf{自己敵対的負例サンプリング（Self-Adversarial Negative Sampling）}~\cite{Sun2019} が広く用いられている．第 $i$ 番目の正例のスコアを $z_i^+ = z(h_i, r_i, t_i)$，その第 $j$ 番目の負例のスコアを $z_{ij}^- = z(h'_{ij}, r_i, t'_{ij})$ とするとき，各負例に対する自己敵対的重み $w_{ij}$ は温度パラメータ $\alpha > 0$ を用いて式~(\ref{eq:adv_weight}) のソフトマックス関数で与えられる．
+\begin{equation}
+  w_{ij} = \frac{\exp(-\alpha z_{ij}^-)}{\sum_{m=1}^{K}\exp(-\alpha z_{im}^-)}
+         = \operatorname{softmax}_{j}(-\alpha z_{ij}^-).
+  \label{eq:adv_weight}
+\end{equation}
+ここで $w_{ij}$ は逆伝播時に勾配計算を切り離した（detach した）定数重みとして扱い，ミニバッチ全体の損失関数 $L$ はシグモイド関数 $\sigma(x) = 1 / (1 + e^{-x})$ を用いて式~(\ref{eq:adv_loss}) で定義される．
+\begin{equation}
+  L = -\frac{1}{2}\left[
+        \sum_{i=1}^{B}\log\sigma(-z_i^+)
+        + \sum_{i=1}^{B}\sum_{j=1}^{K} w_{ij}\log\sigma(z_{ij}^-)
+      \right].
+  \label{eq:adv_loss}
+\end{equation}
+式~(\ref{eq:adv_weight}) では，距離が小さく正例と見分けにくい負例（$z_{ij}^-$ が小さい負例）ほど $-\alpha z_{ij}^-$ が大きくなり，大きな重み $w_{ij}$ が割り当てられる．また，ソフトマックス関数の性質から，各正例 $i$ に対する $K$ 件の負例の重み和は常に $\sum_{j=1}^{K} w_{ij} = 1$ に正規化される．すなわち，1件の正例に割り当てられる負例側の勾配予算の合計は常に $1$ に固定され，同一正例に属する $K$ 件の負例がその重みを配分し合う構造となっている．
+
+\section{関連研究と本研究の位置づけ}
+\label{sec:related_work}
+
+知識グラフ埋め込みにおける負例サンプリングと学習高速化については，サンプリング戦略の高度化とシステム最適化の両面から多数の研究が行われている．本節では主要な関連研究を2つの観点で整理し，本研究の位置づけと貢献の境界を明確にする．
+
+\subsection{負例サンプリング戦略に関する関連研究}
+\label{subsec:rw_sampling}
+
+Sun らによる \textbf{RotatE}~\cite{Sun2019} は，式~(\ref{eq:adv_weight}) に示した自己敵対的負例サンプリングを提案し，一様サンプリングに比べてリンク予測精度を大きく改善できることを示した．また，RotatE の公式実装では，各正例に対する負例を単一方向（頭側のみ，または尾側のみ）で構成し，重複排除を行わずに学習データの既知の正しいトリプルを除外する設計が採られている．したがって，\textbf{単方向の負例構成および自己敵対的重み付け自体は既知の手法であり，本研究が新規に発明したアルゴリズムではない}．ただし，RotatE の公式実装は CPU（NumPy）上で頭側ミニバッチと尾側ミニバッチを交互に生成する構造である．これに対し本研究は，$\mu$KG の GPU 並列テンソル実装上で正例ごとに単方向をランダム選択する構成を対象とし，GPU 並列化時の規則変更が精度低下を招く要因の分析と，精度・効率トレードオフの定量評価に主眼を置く．
+
+一方，一様分布ではなくモデルにとって有益な負例を能動的に選び出す手法として，Zhang らの \textbf{NSCaching}~\cite{Zhang2019} がある．NSCaching は各エンティティ・関係ペアに対して高スコアの負例候補をキャッシュとして保持し，学習の進行に合わせてキャッシュを更新することでサンプリングの質と効率を改善する．本研究はキャッシュによって候補分布自体を書き換えるアプローチではなく，一様候補生成と既存の自己敵対的損失を前提とした GPU 並列実行と置換方針の設計を扱う点で役割が異なる．
+
+\subsection{KGE 学習の高速化とシステム最適化に関する関連研究}
+\label{subsec:rw_systems}
+
+大規模な知識グラフに対する KGE 学習を高速化する代表的なシステムとして，\textbf{PyTorch-BigGraph}~\cite{Lerer2019} および \textbf{DGL-KE}~\cite{Zheng2020} が知られている．両者はミニバッチを複数のグループ（チャンク）に分割し，同一グループ内の正例間で負例候補を共有することで，データ移動量の削減とスコア計算の行列・テンソル化を実現している．ただし，DGL-KE のサンプリング自体は CPU 側で行われており，グループ内共有によって負例の相関構造が逐正例サンプリングとは異なる．
+
+また，Ren らの \textbf{SMORE}~\cite{Ren2022} は大規模グラフのマルチホップクエリ推論を含む学習基盤であり，バッチ内共有と双方向拒否サンプリングを導入している．なお，SMORE の「双方向」はクエリ探索の正逆方向を指しており，本研究で検証する 1 件の正例内への頭・尾負例の混在とは異なる概念である．さらに，Mohoney らの \textbf{Marius}~\cite{Mohoney2021} および後継の \textbf{MariusGNN}~\cite{Waleffe2023} は，単一計算機で GPU メモリに収まらない超大規模グラフを対象としている．両者はディスク上のパーティションキャッシュ・データ順序・パイプライン実行を最適化し，学習時間と MRR を同時に評価している．これらはいずれも，バッチテンソル化や学習効率と予測性能の同時評価がシステム研究として確立された枠組みであることを示している．
+
+表~\ref{tab:related_work} に，主要な関連研究と本研究の比較をまとめる．本研究はディスクオフロードや分散マルチ GPU ではなく，単一 GPU メモリに収まる中規模ベンチマーク上の $\mu$KG 学習を対象とする．その中で，負例サンプリングの GPU 並列化に伴う精度低下の原因特定，精度を維持する GPU 並列実装，および処理段階ごとの高速化要因の分析に焦点を当てている．
+
+\begin{table}[tb]
+  \centering
+  \caption{主要な関連研究と本研究の位置づけ比較．}
+  \label{tab:related_work}
+  \footnotesize
+  \begin{tabular}{@{}p{2.3cm}p{2.1cm}p{2.4cm}p{2.1cm}p{4.3cm}@{}}
+    \toprule
+    研究・システム & サンプリング実行装置 & 置換方針・候補構成 & 衝突除外・重複の扱い & 本研究との主な違い \\
+    \midrule
+    RotatE~\cite{Sun2019}（公式実装） & CPU（NumPy） & 頭バッチ・尾バッチを交互切替（単方向） & 既知の正しいトリプル除外，重複許容 & 単方向・自己敵対的重みの先例．本研究は GPU 並列実装と正例単位の選択・要因分析を実施． \\
+    NSCaching~\cite{Zhang2019} & CPU／スコア参照 & 頭・尾別のスコア更新キャッシュ & キャッシュから抽出 & 候補分布自体を変更する手法．本研究は一様生成＋自己敵対的損失を前提とする． \\
+    PyTorch-BigGraph~\cite{Lerer2019} & グループ共有（バッチ化） & グループ内で負例エンティティを共有 & 共有による行列計算優先 & 大規模分散・共有サンプリングが主眼．逐正例の厳密な衝突除外と方向要因は未分離． \\
+    DGL-KE~\cite{Zheng2020} & CPU 並列サンプリング & グループ内共有＋テンソル化スコア & 除外オプションあり & CPU サンプリング前提．GPU 上での衝突除外・再試行と精度劣化要因の分析が対象外． \\
+    SMORE~\cite{Ren2022} & CPU／マルチ GPU 協調 & クエリ向け双方向拒否・バッチ内共有 & クエリ単位の拒否サンプリング & マルチホップクエリ対応が主目的．「双方向」は行内の頭尾混在とは異なる． \\
+    Marius / MariusGNN~\cite{Mohoney2021,Waleffe2023} & ディスク・キャッシュ協調 & パーティション単位のバッファ・パイプライン & 大規模外記憶学習の最適化 & GPU メモリ外への I/O 削減が主眼．本研究は GPU 常駐 $\mu$KG の負例サンプリングに特化． \\
+    \midrule
+    \textbf{本研究（$\mu$KG 拡張）} & \textbf{GPU 並列テンソル演算} & \textbf{正例ごとに頭・尾をランダム 1 端選択（単方向）} & \textbf{全訓練データ厳密除外，重複許容（重複排除版も比較）} & \textbf{GPU 並列化時の精度低下要因を対照実験で特定し，精度維持と高速化を両立・階層評価．} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{$\mu$KG の従来手法と計算ボトルネックの分析}
+\label{sec:conventional_mukg}
+
+\subsection{$\mu$KG における KGE 学習の処理フロー}
+\label{subsec:mukg_flow}
+
+本研究で高速化および評価の対象とする \textbf{$\mu$KG}~\cite{Luo2022muKG} は，複数の知識グラフ埋め込みモデルとリンク予測・エンティティ整列タスクを統合的に提供するオープンソースのフレームワークである．図~\ref{fig:mukg_flow} に，$\mu$KG の既存の CPU 負例サンプリング実装（以下，\textbf{従来手法}）におけるミニバッチ 1 ステップの処理フローを示す．
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.96\linewidth]{figures/fig2_3_mukg_flow_ja.png}
+  \caption{$\mu$KG の従来手法におけるミニバッチ 1 ステップの処理フロー．モデル本体の計算（ステップ 4--5）は GPU 上で並列実行される一方，負例サンプリング（ステップ 2）は CPU 側で正例 1 件ずつ逐次実行される．}
+  \label{fig:mukg_flow}
+\end{figure}
+
+図~\ref{fig:mukg_flow} の通り，従来手法の 1 ステップは次の 5 段階で構成される．
+\begin{enumerate}[leftmargin=1.8em]
+  \item CPU 側で訓練データから $B$ 件の正例ミニバッチを取得する．
+  \item CPU 側で各正例に対し $K$ 件の負例を生成し，既知の正しいトリプルとの衝突除外と再試行を行う．
+  \item 生成した負例テンソルおよび正例テンソルをホストメモリ（CPU）から GPU メモリへ転送（H2D 転送）する．
+  \item GPU 上で TransE スコア関数（式~(\ref{eq:transe})）および自己敵対的損失（式~(\ref{eq:adv_loss})）を並列計算する．
+  \item GPU 上で逆伝播により勾配を計算し，Adam 最適化手法で埋め込みパラメータを更新する．
+\end{enumerate}
+
+\subsection{従来手法の負例サンプリングアルゴリズム}
+\label{subsec:conventional_algo}
+
+従来手法の負例サンプリング処理（$\mu$KG ソースコード \texttt{generate\_neg\_triples\_fast} に準拠）の手順をアルゴリズム~\ref{alg:conventional} に示す．
+
+\begin{table}[tb]
+  \centering
+  \refstepcounter{alg}\label{alg:conventional}
+  {\textbf{アルゴリズム~\thealg：従来手法（$\mu$KG CPU 実装）の負例サンプリング手順}}\\[4pt]
+  \small
+  \begin{tabular}{@{}rl@{}}
+    \toprule
+    \multicolumn{2}{@{}l}{\textbf{入力：} 正例ミニバッチ $\mathcal{B} = \{(h_i, r_i, t_i)\}_{i=1}^{B}$，全エンティティ集合 $\mathcal{E}$，訓練データの既知集合 $\mathcal{T}_{\mathrm{train}}$，} \\
+    \multicolumn{2}{@{}l}{\phantom{\textbf{入力：}} 負例数 $K$，最大試行回数 $T_{\max}$}\\
+    \multicolumn{2}{@{}l}{\textbf{出力：} ミニバッチ負例テンソル $\mathcal{N} \in \mathbb{Z}^{B \times K \times 3}$}\\
+    \midrule
+    1: & $\mathcal{N} \leftarrow []$ \\
+    2: & \textbf{for each} $(h, r, t) \in \mathcal{B}$ \textbf{do} \quad $\triangleright$ 正例を1件ずつ逐次処理 \\
+    3: & \quad $S_{\mathrm{neg}} \leftarrow []$；\ $m \leftarrow K$ \quad $\triangleright$ 不足件数 $m$ を初期化 \\
+    4: & \quad \textbf{for} $i = 0, 1, \dots, T_{\max} - 1$ \textbf{do} \\
+    5: & \qquad $c \sim \mathrm{Bernoulli}(0.5)$ \quad $\triangleright$ 各試行ごとに頭側（1）／尾側（0）を再抽選 \\
+    6: & \qquad $E_{\mathrm{cand}} \leftarrow \mathrm{RandomSampleWithoutReplacement}(\mathcal{E}, m)$ \\
+    7: & \qquad \textbf{if} $c = 1$ \textbf{then} $C \leftarrow \{(e, r, t) \mid e \in E_{\mathrm{cand}}\}$ \textbf{else} $C \leftarrow \{(h, r, e) \mid e \in E_{\mathrm{cand}}\}$ \\
+    8: & \qquad \textbf{if} $i = T_{\max} - 1$ \textbf{then} \quad $\triangleright$ 最終試行では衝突除外を省略 \\
+    9: & \quad\qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C)$；\ \textbf{break} \\
+    10: & \qquad $C_{\mathrm{valid}} \leftarrow C \setminus \mathcal{T}_{\mathrm{train}}$ \quad $\triangleright$ 集合差で既知の正しいトリプルを一括除外 \\
+    11: & \qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C_{\mathrm{valid}})$ \\
+    12: & \qquad \textbf{if} $|S_{\mathrm{neg}}| = K$ \textbf{then break} \\
+    13: & \qquad $m \leftarrow K - |S_{\mathrm{neg}}|$ \quad $\triangleright$ 衝突して不足した分のみ再試行 \\
+    14: & \quad \textbf{end for} \\
+    15: & \quad $\mathcal{N}.\mathrm{append}(S_{\mathrm{neg}})$ \\
+    16: & \textbf{end for} \\
+    17: & \textbf{return} $\mathrm{Tensor}(\mathcal{N})$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+アルゴリズム~\ref{alg:conventional} から，従来手法には以下の4つの実装上の特徴があることがわかる．
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{正例単位の逐次ループ（2行目）：} バッチ内の正例 $(h, r, t)$ を Python ループで 1 件ずつ順番に処理する．
+  \item \textbf{試行ごとの置換方向再抽選（5行目）：} 衝突により再試行が発生した場合，各試行の冒頭で $\mathrm{Bernoulli}(0.5)$ を再実行するため，再試行を経験した正例では頭側と尾側の負例が混在しうる．
+  \item \textbf{試行内の非復元抽出と集合差フィルタ（6--10行目）：} 各試行の内部では非復元抽出（\texttt{random.sample}）と Python 集合差（$C \setminus \mathcal{T}_{\mathrm{train}}$）により既知の正しいトリプルを一括判定する（ただし複数回の試行結果をリスト連結するため，試行を跨いだ重複は排除されない）．
+  \item \textbf{最終試行におけるフィルタ省略（8--9行目）：} 最大試行回数 $T_{\max}$ に達しても $K$ 件に満たない場合，最終試行では $\mathcal{T}_{\mathrm{train}}$ との衝突除外を行わずに候補をそのまま追加して終了する．
+\end{enumerate}
+
+\subsection{従来手法の計算ボトルネックと問題点}
+\label{subsec:conventional_bottleneck}
+
+従来手法における負例サンプリングの計算負荷を定量的に把握するため，第 4 章と同一の標準条件の下で処理段階別の実行時間を計測した．評価環境はデータセット FB15k-237，TransE（250 次元・L1 距離），負例数 $K=150$，バッチサイズ $B=5{,}000$，CPU 10 スレッド，NVIDIA GeForce RTX 3070 である．1 エポックは 54 個のフルバッチと 1 個の 2,115 件端数バッチで構成されており，独立プロセスによる 6 シード平均の計測結果を表~\ref{tab:baseline_breakdown} および図~\ref{fig:baseline_bottleneck} に示す．
+
+\begin{table}[tb]
+  \centering
+  \caption{従来手法（$\mu$KG CPU 実装）における 1 ステップの処理段階別実行時間（6 シード平均，FB15k-237・TransE・$K=150$・RTX 3070）．}
+  \label{tab:baseline_breakdown}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    処理段階 & フルバッチ [ms] & 割合 [\%] & 端数バッチ [ms] & 割合 [\%] \\
+    \midrule
+    負例サンプリング（CPU） & \textbf{414.730} & \textbf{89.02} & \textbf{171.285} & \textbf{88.11} \\
+    順伝播・損失計算（GPU） & 26.756 & 5.74 & 11.418 & 5.87 \\
+    逆伝播（GPU） & 21.705 & 4.66 & 9.914 & 5.10 \\
+    データ転送（正例・負例 H2D） & 1.791 & 0.38 & 0.881 & 0.45 \\
+    パラメータ更新・勾配初期化（GPU） & 0.899 & 0.19 & 0.902 & 0.46 \\
+    \midrule
+    ステップ合計 & 465.882 & 100.00 & 194.399 & 100.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figures/fig2_4_baseline_bottleneck_ja.png}
+  \caption{従来手法におけるフルバッチ 1 ステップの処理段階別実行時間内訳．CPU 側の負例サンプリング（414.730\,ms）がステップ全体（465.882\,ms）の約 89.0\% を占めており，データ転送（0.38\%）や GPU モデル計算（約 10.6\%）に比べて圧倒的なボトルネックとなっている．}
+  \label{fig:baseline_bottleneck}
+\end{figure}
+
+表~\ref{tab:baseline_breakdown} および図~\ref{fig:baseline_bottleneck} から明らかな通り，従来手法ではフルバッチ 1 ステップの合計時間 465.882\,ms のうち \textbf{414.730\,ms（89.02\%）} を CPU 側の負例サンプリングが占めている（端数バッチでも 88.11\%）．一方，CPU から GPU へのデータ転送は 1.791\,ms（0.38\%），GPU 上の順伝播・逆伝播・パラメータ更新の合計は 49.360\,ms（10.59\%）に過ぎない．なお，段階同期を外した 1 エポック全体の計測（12 シード平均）でも，従来手法は 1 エポックあたり平均 \textbf{25.242 秒} を要しており，第 1 章で述べた通り，負例サンプリング工程が学習全体の支配的な計算ボトルネックとなっていることが確認できる．
+
+さらに，従来手法には GPU 並列化およびアルゴリズムの厳密性の観点から以下の問題点がある．
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{問題点 1（逐次ループと可変分岐による GPU 非適合性）：} アルゴリズム~\ref{alg:conventional} は正例ごとの逐次ループと不定回の再試行・可変長リスト操作に依存するため，そのままの形では GPU 上の一括並列テンソル演算へ直接移行できない．
+  \item \textbf{問題点 2（並列化に伴う置換方針変更の精度リスク）：} 問題点 1 を回避するために GPU 側でサンプリング規則を単純化（尾側のみ置換，あるいは 1 つの正例に頭・尾を均等混在）すると，式~(\ref{eq:adv_weight}) の自己敵対的重みを含む学習信号が変化し，リンク予測精度が大きく損なわれる恐れがある．
+  \item \textbf{問題点 3（最終試行での衝突除外省略）：} 従来手法は最大試行回数到達時に衝突除外を省略するため，既知の正しいトリプルを誤って負例へ混入させる潜在的なリスクを残している．
+\end{itemize}
+
+\section{むすび}
+\label{sec:ch2_summary}
+
+本章では，知識グラフ，開世界仮定，リンク予測と評価指標（MRR・Hits@$k$），TransE スコア関数，および自己敵対的負例サンプリングの基礎を定義した．また，RotatE や DGL-KE，Marius などの関連研究を整理し，本研究が新規サンプリングアルゴリズムの発明ではなく，$\mu$KG の GPU 並列化における精度低下要因の特定と実用的な設計・階層評価に位置づけられることを明確にした．さらに，$\mu$KG の従来手法のアルゴリズムと段階別実行時間を分析し，CPU 負例サンプリングが 1 ステップの約 89.0\% を占める支配的ボトルネックであること，および GPU 並列化に向けた3つの問題点を明らかにした．次章では，予備実験および要因分析実験を通じて GPU 並列化に伴う精度低下の原因を解明し，精度維持と高速化を両立する提案手法を詳述する．

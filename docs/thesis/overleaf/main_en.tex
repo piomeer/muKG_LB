@@ -12,11 +12,16 @@
 \geometry{top=25mm, bottom=25mm, left=25mm, right=25mm}
 
 \usepackage{graphicx}
-\usepackage{amsmath, amssymb}
+\usepackage{amsmath, amssymb, amsthm}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{cite}
 \usepackage[hidelinks]{hyperref}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newcounter{alg}[chapter]
+\renewcommand{\thealg}{\thechapter.\arabic{alg}}
 
 \renewcommand{\baselinestretch}{1.15}
 
@@ -65,12 +70,16 @@ Across 204 independent evaluation jobs (12 paired random seeds) for TransE with 
 \clearpage
 \tableofcontents
 \clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
 
 % ==================== Main Chapters ====================
 \pagenumbering{arabic}
 
 \input{chapters/ch01_en}
-% \input{chapters/ch02_en} % Uncomment as later chapters are added
+\input{chapters/ch02_en}
 % \input{chapters/ch03_en}
 % \input{chapters/ch04_en}
 % \input{chapters/ch05_en}
