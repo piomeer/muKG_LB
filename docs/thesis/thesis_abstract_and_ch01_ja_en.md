@@ -1,7 +1,7 @@
-# 修士論文草稿（要旨・第1章）／ Master's Thesis Draft (Abstract & Chapter 1) [v5]
+# 修士論文草稿（要旨・第1章）／ Master's Thesis Draft (Abstract & Chapter 1) [v6]
 
 > **Document Scope**: Standalone review manuscript containing the **Title**, **Abstract (JA & EN)**, and **Chapter 1: Introduction (JA & EN)**, 1-to-1 synchronized with `overleaf/chapters/ch01_ja.tex` and `overleaf/chapters/ch01_en.tex`.
-> **Version**: v5 (2026-12-07 — Code-verified CPU loop & baseline differences, de-spoiled 1.4 item 2, separated tail-only vs. 50/50 rationale, clarified per-epoch vs. total training time, unified `再試行` / punctuation / score introduction / clean 1.4 separation).
+> **Version**: v6 (2026-12-09 — Added explicit contrast against `従来手法` in Section 1.4 items 2 & 3 per advisor follow-up, after advisor approved research objective and 3 features).
 > **Parallel Chinese Reference**: [`thesis_abstract_and_ch01_zh.md`](thesis_abstract_and_ch01_zh.md)
 > **Revision Plan & Review Supplement**: [`revision_plan_and_story_v3_zh.md`](revision_plan_and_story_v3_zh.md)
 
@@ -61,9 +61,9 @@ CPU 側における負例サンプリングのボトルネックを解消する�
 1. **処理全体の GPU 並列テンソル演算化**：
    従来手法では CPU 側で逐次実行されていた負例サンプリング工程全体を GPU 上の並列テンソル演算として再構成し、CPU 側の逐次処理によるボトルネックを解消する。
 2. **置換方向の統一と GPU 並列処理への組み込み**：
-   課題 1 の分析（第 3 章）に基づき、各正例ごとに頭エンティティまたは尾エンティティの一方のみをランダムに選択し、再試行を含めて全負例を同一方向で一括生成する仕組みを GPU 並列処理に適合する形で組み込む。
+   従来手法では再試行のたびに頭側・尾側の置換方向が再抽選されうる。これに対し本手法では、課題 1 の分析（第 3 章）に基づき、各正例ごとに頭エンティティまたは尾エンティティの一方のみをランダムに選択し、再試行を含めて全負例を同一方向で一括生成する仕組みを GPU 並列処理に適合する形で組み込む。
 3. **全学習データに対する厳密な衝突除外と並列再試行**：
-   学習データ内のすべての既知の正しいトリプルを対象として GPU 上で一括して衝突判定を行い、衝突した候補のみを並列に再試行することで、既知の正しいトリプルを負例に含めない条件を保ちながら高い計算効率を実現する。
+   従来手法では CPU 上で逐次的に集合判定を行い、最終試行時には衝突除外を省略している。これに対し本手法では、学習データ内のすべての既知の正しいトリプルを対象として GPU 上で一括して衝突判定を行い、衝突した候補のみを並列に再試行することで、既知の正しいトリプルを負例に含めない条件を保ちながら高い計算効率を実現する。
 
 ## 1.5 本論文の構成
 
@@ -132,9 +132,9 @@ The proposed method redesigns and implements the negative sampling pipeline—wh
 1. **End-to-end GPU-parallel tensorization**:
    Restructures the entire negative sampling pipeline—executed sequentially on the CPU in the conventional method—as GPU-parallel tensor operations, eliminating the sequential CPU processing bottleneck.
 2. **Unification of replacement direction integrated into GPU parallelization**:
-   Based on the analysis of Question 1 (Chapter 3), randomly selects either the head or tail entity for each positive example and generates all negative examples (including retries) in the same direction in a GPU-parallel-friendly manner.
+   In the conventional method, the head/tail replacement direction may be re-drawn on each retry. In contrast, based on the analysis of Question 1 (Chapter 3), the proposed method randomly selects either the head or tail entity once per positive example and generates all negative examples (including retries) in the same direction in a GPU-parallel-friendly manner.
 3. **Strict collision filtering over the entire training set and parallel retries**:
-   Performs bulk collision checks on the GPU against all known true triples in the training data and retries only colliding candidates in parallel, achieving high computational efficiency while ensuring that known true triples are excluded from negative examples.
+   In the conventional method, collision checks are performed sequentially via set operations on the CPU, and filtering is omitted on the final attempt. In contrast, the proposed method performs bulk collision checks on the GPU against all known true triples in the training data and retries only colliding candidates in parallel, achieving high computational efficiency while ensuring that known true triples are excluded from negative examples.
 
 ## 1.5 Thesis Organization
 

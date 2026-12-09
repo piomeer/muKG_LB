@@ -40,9 +40,9 @@ The proposed method redesigns and implements the negative sampling pipeline---wh
   \item \textbf{End-to-end GPU-parallel tensorization:}
     Restructures the entire negative sampling pipeline---executed sequentially on the CPU in the conventional method---as GPU-parallel tensor operations, eliminating the sequential CPU processing bottleneck.
   \item \textbf{Unification of replacement direction integrated into GPU parallelization:}
-    Based on the analysis of Question~1 (Chapter~3), randomly selects either the head or tail entity for each positive example and generates all negative examples (including retries) in the same direction in a GPU-parallel-friendly manner.
+    In the conventional method, the head/tail replacement direction may be re-drawn on each retry. In contrast, based on the analysis of Question~1 (Chapter~3), the proposed method randomly selects either the head or tail entity once per positive example and generates all negative examples (including retries) in the same direction in a GPU-parallel-friendly manner.
   \item \textbf{Strict collision filtering over the entire training set and parallel retries:}
-    Performs bulk collision checks on the GPU against all known true triples in the training data and retries only colliding candidates in parallel, achieving high computational efficiency while ensuring that known true triples are excluded from negative examples.
+    In the conventional method, collision checks are performed sequentially via set operations on the CPU, and filtering is omitted on the final attempt. In contrast, the proposed method performs bulk collision checks on the GPU against all known true triples in the training data and retries only colliding candidates in parallel, achieving high computational efficiency while ensuring that known true triples are excluded from negative examples.
 \end{enumerate}
 
 \section{Thesis Organization}
