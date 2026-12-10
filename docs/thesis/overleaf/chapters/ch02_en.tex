@@ -59,7 +59,7 @@ For a positive integer $k$ (typically $k \in \{1, 3, 10\}$), Hits@$k$ is the fra
 where $\mathbb{I}(\cdot)$ is the indicator function returning $1$ if the condition holds and $0$ otherwise.
 \end{definition}
 
-Both MRR and Hits@$k$ lie in $[0, 1]$, with higher values indicating better link prediction accuracy (e.g., always ranking the true entity 1st gives $\mathrm{MRR}=1.0$, and always ranking it 2nd gives $\mathrm{MRR}=0.5$). Benchmark datasets such as FB15k-237~\cite{Toutanova2015} (constructed from Freebase with inverse-relation leakage removed) define a standard data split into training, validation, and test sets. During training, periodic validation evaluates link prediction accuracy on the validation split at fixed epoch intervals to select the best-performing checkpoint prior to final test evaluation.
+Both MRR and Hits@$k$ lie in $[0, 1]$, with higher values indicating better link prediction accuracy (e.g., always ranking the true entity 1st gives $\mathrm{MRR}=1.0$, and always ranking it 2nd gives $\mathrm{MRR}=0.5$). Benchmark datasets such as FB15k-237~\cite{Toutanova2015} (constructed from FB15k, a subset of Freebase, with inverse-relation leakage removed) define a standard data split into training, validation, and test sets. During training, periodic validation evaluates link prediction accuracy on the validation split at fixed epoch intervals to select the best-performing checkpoint prior to final test evaluation.
 
 \section{Knowledge Graph Embedding Models and Negative Sampling}
 \label{sec:kge_ns}
@@ -78,7 +78,7 @@ Given embedding vectors $\mathbf{e}_h, \mathbf{e}_r, \mathbf{e}_t \in \mathbb{R}
 \end{equation}
 \end{definition}
 
-As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Although Chapter~1 intuitively referred to higher scores as indicating greater plausibility, we retain the distance-based convention of Eq.~(\ref{eq:transe}) (smaller values indicate greater plausibility) throughout our equations to remain consistent with our experimental implementation.
+As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Note that the constant shift $-\gamma$ only sets the margin offset inside the loss function and does not alter candidate rankings at inference time. Although Chapter~1 intuitively referred to higher scores as indicating greater plausibility, we retain the distance-based convention of Eq.~(\ref{eq:transe}) (smaller values indicate greater plausibility) throughout our equations to remain consistent with our experimental implementation.
 
 \begin{figure}[tb]
   \centering
@@ -92,7 +92,7 @@ As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \
 
 Because KG training sets contain only positive examples, minimizing positive distances alone would collapse all embeddings to a single point. KGE training therefore relies on negative sampling: for each positive example $(h_i, r_i, t_i)$, either the head or tail entity is replaced by another entity $e' \in \mathcal{E}$ to generate $K$ artificial negative examples $(h'_{ij}, r_i, t'_{ij})\ (j = 1, \dots, K)$.
 
-Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with known true triples in the training set; rejecting such collisions and redrawing replacements (retries) avoids penalizing true facts. Second, the head/tail replacement policy governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between sampling with replacement (allowing duplicate negatives within the same positive example) and within-row deduplication (enforcing $K$ distinct negatives per positive example).
+Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with known true triples in the training set; under strict filtering implementations, colliding candidates are rejected and redrawn (retries) to avoid penalizing true facts. Second, the head/tail replacement policy governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between sampling with replacement (allowing duplicate negatives within the same positive example) and within-row deduplication (enforcing $K$ distinct negatives per positive example).
 
 To focus updates on informative hard negatives, self-adversarial negative sampling~\cite{Sun2019} weights each negative example by its current model score. Letting $z_i^+ = z(h_i, r_i, t_i)$ and $z_{ij}^- = z(h'_{ij}, r_i, t'_{ij})$, the self-adversarial weight $w_{ij}$ with temperature $\alpha > 0$ is computed via a softmax over the $K$ negatives of positive example $i$:
 \begin{equation}
@@ -143,7 +143,7 @@ Table~\ref{tab:related_work} summarizes how our work compares with representativ
     RotatE~\cite{Sun2019} (official code) & CPU (NumPy) & Alternating head/tail mini-batches (single-dir.) & Train true-triple filter; duplicates allowed & Precedent for single-dir.\ rows and self-adv.\ weighting; we focus on GPU parallelization, per-positive selection, and ablation. \\
     NSCaching~\cite{Zhang2019} & Score-updated cache (CPU/GPU) & Separate head/tail dynamic caches & Drawn from cache & Alters proposal distribution via caching; we keep uniform proposal with self-adv.\ loss. \\
     PyTorch-BigGraph~\cite{Lerer2019} & Group-shared batching (CPU/GPU) & Shared negatives across group & Matrix scoring focus & Targets distributed/shared-negative scale; does not isolate per-positive direction effects. \\
-    DGL-KE~\cite{Zheng2020} & Parallel CPU sampling & Group-shared negatives + tensor scoring & Optional exclusion flag & Relies on CPU sampling; does not study GPU filtering/retries or direction-induced MRR loss. \\
+    DGL-KE~\cite{Zheng2020} & Parallel CPU sampling & Group-shared negatives + tensor scoring & No collision filter by default & Relies on CPU sampling; does not study GPU filtering/retries or direction-induced MRR loss. \\
     SMORE~\cite{Ren2022} & CPU / multi-GPU & Bidirectional query rejection + sharing & Query-level rejection & Targets multi-hop queries; ``bidirectional'' differs from mixing head/tail within one positive example. \\
     Marius / MariusGNN~\cite{Mohoney2021,Waleffe2023} & Out-of-core / partition cache & Partition buffer \& pipeline ordering & Not focused on filtering (out-of-core I/O) & Targets out-of-core I/O bottlenecks; we focus on GPU-resident $\mu$KG sampling rules. \\
     \midrule
