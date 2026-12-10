@@ -29,7 +29,7 @@ Figure~\ref{fig:kg_lp} illustrates a small example. The fact that ``Japan has th
   \label{fig:kg_lp}
 \end{figure}
 
-A foundational premise in KG modeling is the \textbf{Open-World Assumption (OWA)}. Large real-world KGs are inherently incomplete; for instance, $(\text{Tokyo}, \text{located\_in}, \text{Asia})$ is true in reality even though the edge is absent in Figure~\ref{fig:kg_lp}. Under the OWA, any triple not present in $\mathcal{T}$ is treated as \emph{unobserved} rather than definitively false~\cite{Ji2021}. Consequently, KG training data contains only positive examples and lacks explicit negative examples.
+A foundational premise in KG modeling is the \textbf{Open-World Assumption (OWA)}. Real-world KG training sets contain only observed positive examples and provide no explicit negative examples. Furthermore, large KGs are inherently incomplete; for instance, $(\text{Tokyo}, \text{located\_in}, \text{Asia})$ is true in reality even though the edge is absent in Figure~\ref{fig:kg_lp}. Under the OWA, any triple not present in $\mathcal{T}$ is treated as \emph{unobserved} rather than definitively false~\cite{Ji2021}. Accordingly, negative sampling (introduced below) is an approximation that treats unobserved triples as tentative negative examples, which inherently carries the risk of sampling true but unobserved facts as negatives.
 
 \subsection{Link Prediction Task and Evaluation Metrics}
 \label{subsec:lp_metrics}
@@ -59,7 +59,7 @@ For a positive integer $k$ (typically $k \in \{1, 3, 10\}$), Hits@$k$ is the fra
 where $\mathbb{I}(\cdot)$ is the indicator function returning $1$ if the condition holds and $0$ otherwise.
 \end{definition}
 
-Both MRR and Hits@$k$ lie in $[0, 1]$, with higher values indicating better link prediction accuracy. Benchmark datasets such as \textbf{FB15k-237}~\cite{Toutanova2015} (constructed from Freebase with inverse-relation leakage removed) define a \textbf{standard data split} into training, validation, and test sets. During training, \textbf{periodic validation} evaluates link prediction accuracy on the validation split at fixed epoch intervals to select the best-performing checkpoint prior to final test evaluation.
+Both MRR and Hits@$k$ lie in $[0, 1]$, with higher values indicating better link prediction accuracy (e.g., always ranking the true entity 1st gives $\mathrm{MRR}=1.0$, and always ranking it 2nd gives $\mathrm{MRR}=0.5$). Benchmark datasets such as \textbf{FB15k-237}~\cite{Toutanova2015} (constructed from Freebase with inverse-relation leakage removed) define a \textbf{standard data split} into training, validation, and test sets. During training, \textbf{periodic validation} evaluates link prediction accuracy on the validation split at fixed epoch intervals to select the best-performing checkpoint prior to final test evaluation.
 
 \section{Knowledge Graph Embedding Models and Negative Sampling}
 \label{sec:kge_ns}
@@ -71,14 +71,14 @@ Knowledge Graph Embedding (KGE) maps each entity $e \in \mathcal{E}$ and relatio
 
 \begin{definition}[TransE Scoring Function]
 \label{def:transe}
-Given embedding vectors $\mathbf{e}_h, \mathbf{e}_r, \mathbf{e}_t \in \mathbb{R}^d$ for a triple $(h, r, t)$ and a margin constant $\gamma > 0$, the TransE implementation in $\mu$KG~\cite{Luo2022muKG} defines the L1 distance-based score $z(h, r, t)$ as:
+Given embedding vectors $\mathbf{e}_h, \mathbf{e}_r, \mathbf{e}_t \in \mathbb{R}^d$ for a triple $(h, r, t)$ and a margin constant $\gamma > 0$, TransE generally uses either the L1 or L2 norm as its dissimilarity measure. In our experimental setup (consistent with the original $\mu$KG reference implementation~\cite{Luo2022muKG}), we define the L1 distance-based score $z(h, r, t)$ as:
 \begin{equation}
   z(h, r, t) = \|\mathbf{e}_h + \mathbf{e}_r - \mathbf{e}_t\|_1 - \gamma.
   \label{eq:transe}
 \end{equation}
 \end{definition}
 
-As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Although some papers negate Eq.~(\ref{eq:transe}) so that higher scores indicate greater plausibility, we retain Eq.~(\ref{eq:transe}) to remain consistent with $\mu$KG's implementation.
+As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Although some papers negate Eq.~(\ref{eq:transe}) so that higher scores indicate greater plausibility, we retain Eq.~(\ref{eq:transe}) to remain consistent with our experimental implementation.
 
 \begin{figure}[tb]
   \centering
@@ -136,18 +136,18 @@ Table~\ref{tab:related_work} summarizes how our work compares with representativ
   \caption{Positioning of representative related work and this thesis.}
   \label{tab:related_work}
   \footnotesize
-  \begin{tabular}{@{}p{2.3cm}p{2.0cm}p{2.4cm}p{2.1cm}p{4.4cm}@{}}
+  \begin{tabular}{@{}p{2.3cm}p{2.1cm}p{2.4cm}p{2.1cm}p{4.3cm}@{}}
     \toprule
-    Work / System & Sampling Device & Replacement / Sharing & Filtering \& Duplicates & Key Difference from This Thesis \\
+    Work / System & Execution Mode & Replacement / Sharing & Filtering \& Duplicates & Key Difference from This Thesis \\
     \midrule
     RotatE~\cite{Sun2019} (official code) & CPU (NumPy) & Alternating head/tail mini-batches (single-dir.) & Train true-triple filter; duplicates allowed & Precedent for single-dir.\ rows and self-adv.\ weighting; we focus on GPU parallelization, per-positive selection, and ablation. \\
-    NSCaching~\cite{Zhang2019} & CPU / score-based cache & Separate head/tail dynamic caches & Drawn from cache & Alters proposal distribution via caching; we keep uniform proposal with self-adv.\ loss. \\
-    PyTorch-BigGraph~\cite{Lerer2019} & Group-shared batching & Shared negatives across group & Matrix scoring focus & Targets distributed/shared-negative scale; does not isolate per-positive direction effects. \\
+    NSCaching~\cite{Zhang2019} & Score-updated cache (CPU/GPU) & Separate head/tail dynamic caches & Drawn from cache & Alters proposal distribution via caching; we keep uniform proposal with self-adv.\ loss. \\
+    PyTorch-BigGraph~\cite{Lerer2019} & Group-shared batching (CPU/GPU) & Shared negatives across group & Matrix scoring focus & Targets distributed/shared-negative scale; does not isolate per-positive direction effects. \\
     DGL-KE~\cite{Zheng2020} & Parallel CPU sampling & Group-shared negatives + tensor scoring & Optional exclusion flag & Relies on CPU sampling; does not study GPU filtering/retries or direction-induced MRR loss. \\
     SMORE~\cite{Ren2022} & CPU / multi-GPU & Bidirectional query rejection + sharing & Query-level rejection & Targets multi-hop queries; ``bidirectional'' differs from mixing head/tail in one row. \\
-    Marius / MariusGNN~\cite{Mohoney2021,Waleffe2023} & Disk / partition cache & Partition buffer \& pipeline ordering & Out-of-core graph I/O & Targets out-of-core I/O bottlenecks; we focus on GPU-resident $\mu$KG sampling rules. \\
+    Marius / MariusGNN~\cite{Mohoney2021,Waleffe2023} & Out-of-core / partition cache & Partition buffer \& pipeline ordering & Out-of-core graph I/O & Targets out-of-core I/O bottlenecks; we focus on GPU-resident $\mu$KG sampling rules. \\
     \midrule
-    \textbf{This Thesis ($\mu$KG extension)} & \textbf{GPU-parallel tensor ops} & \textbf{Per-positive random head/tail (single-dir.)} & \textbf{Strict full-train filter; dup.\ allowed (dedup.\ tested)} & \textbf{Controlled ablation of accuracy loss, GPU-parallel sampler, and layered speedup attribution.} \\
+    \textbf{This Thesis ($\mu$KG extension)} & \textbf{GPU-parallel tensor ops} & \textbf{Per-positive random head/tail (single-dir.)} & \textbf{Strict full-train filter; dup.\ allowed (dedup.\ tested)} & \textbf{Ablation analysis of GPU-parallel accuracy loss, quality-preserving GPU sampler design, and layered speedup attribution.} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -224,7 +224,7 @@ Four implementation properties stand out in Algorithm~\ref{alg:conventional}:
 \subsection{Computational Bottleneck and Structural Problems}
 \label{subsec:conventional_bottleneck}
 
-To quantify the bottleneck of the conventional method before introducing any GPU redesign, Table~\ref{tab:baseline_breakdown} and Figure~\ref{fig:baseline_bottleneck} report the stage-synchronized step breakdown of the conventional method alone under the standard configuration used in Chapter~4 (FB15k-237, 250-dim L1 TransE, $K=150$, batch size $B=5{,}000$, 10 CPU threads, NVIDIA GeForce RTX 3070; 6-seed independent-process mean, with 54 full batches and one 2,115-triple short batch per epoch).
+To quantify the bottleneck of the conventional method before introducing any GPU redesign, we measured its stage-level step runtime under the standard configuration used in Chapter~4. While the original $\mu$KG training loop uses PyTorch's \texttt{DataLoader} multi-process prefetching to overlap CPU sampling with GPU execution, our timing benchmark executes a faithful inline synchronous implementation of Algorithm~\ref{alg:conventional} inside the training loop so that the computational cost of the sampling algorithm itself is isolated from prefetch overlap and inter-process communication. The configuration is FB15k-237, 250-dim L1 TransE, $K=150$, batch size $B=5{,}000$, PyTorch CPU threads $= 10$, and an NVIDIA GeForce RTX 3070, with 54 full batches and one 2,115-triple short batch per epoch. Table~\ref{tab:baseline_breakdown} and Figure~\ref{fig:baseline_bottleneck} report the 6-seed mean from a stage-synchronized timing protocol (inserting GPU synchronization barriers before and after each stage), which is distinct from the unsynchronized full-epoch timing reported immediately below.
 
 \begin{table}[tb]
   \centering
