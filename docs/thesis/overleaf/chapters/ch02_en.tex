@@ -29,7 +29,7 @@ Figure~\ref{fig:kg_lp} illustrates a small example. The fact that ``Japan has th
   \label{fig:kg_lp}
 \end{figure}
 
-A foundational premise in KG modeling is the \textbf{Open-World Assumption (OWA)}. Real-world KG training sets contain only observed positive examples and provide no explicit negative examples. Furthermore, large KGs are inherently incomplete; for instance, $(\text{Tokyo}, \text{located\_in}, \text{Asia})$ is true in reality even though the edge is absent in Figure~\ref{fig:kg_lp}. Under the OWA, any triple not present in $\mathcal{T}$ is treated as \emph{unobserved} rather than definitively false~\cite{Ji2021}. Accordingly, negative sampling (introduced below) is an approximation that treats unobserved triples as tentative negative examples, which inherently carries the risk of sampling true but unobserved facts as negatives.
+A foundational premise in KG modeling is the \textbf{Open-World Assumption (OWA)}. Real-world KG training sets contain only observed positive examples and provide no explicit negative examples. Furthermore, large KGs are inherently incomplete; for instance, $(\text{Tokyo}, \text{located\_in}, \text{Asia})$ is true in reality even though the edge is absent in Figure~\ref{fig:kg_lp}. Under the OWA, any triple not present in $\mathcal{T}$ is treated as \emph{unobserved} rather than definitively false~\cite{Ji2021}. Accordingly, negative sampling (introduced in Section~\ref{subsec:ns_self_adv}) is an approximation that treats unobserved triples as tentative negative examples, which inherently carries the risk of sampling true but unobserved facts as negatives.
 
 \subsection{Link Prediction Task and Evaluation Metrics}
 \label{subsec:lp_metrics}
@@ -78,7 +78,7 @@ Given embedding vectors $\mathbf{e}_h, \mathbf{e}_r, \mathbf{e}_t \in \mathbb{R}
 \end{equation}
 \end{definition}
 
-As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Although some papers negate Eq.~(\ref{eq:transe}) so that higher scores indicate greater plausibility, we retain Eq.~(\ref{eq:transe}) to remain consistent with our experimental implementation.
+As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Although Chapter~1 intuitively referred to higher scores as indicating greater plausibility, we retain the distance-based convention of Eq.~(\ref{eq:transe}) (smaller values indicate greater plausibility) throughout our equations to remain consistent with our experimental implementation.
 
 \begin{figure}[tb]
   \centering
@@ -90,9 +90,9 @@ As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \
 \subsection{Negative Sampling and Self-Adversarial Loss}
 \label{subsec:ns_self_adv}
 
-Under the OWA, training solely on positive examples would collapse all embeddings to a single point. KGE training therefore relies on \textbf{negative sampling}: for each positive example $(h_i, r_i, t_i)$, either the head or tail entity is replaced by another entity $e' \in \mathcal{E}$ to generate $K$ artificial \textbf{negative examples} $(h'_{ij}, r_i, t'_{ij})\ (j = 1, \dots, K)$.
+Because KG training sets contain only positive examples, minimizing positive distances alone would collapse all embeddings to a single point. KGE training therefore relies on \textbf{negative sampling}: for each positive example $(h_i, r_i, t_i)$, either the head or tail entity is replaced by another entity $e' \in \mathcal{E}$ to generate $K$ artificial \textbf{negative examples} $(h'_{ij}, r_i, t'_{ij})\ (j = 1, \dots, K)$.
 
-Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with \textbf{known true triples} in the training set; rejecting such collisions and redrawing replacements (\textbf{retries}) avoids penalizing true facts. Second, the \textbf{head/tail replacement policy} governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between \textbf{sampling with replacement} (allowing duplicate negatives within the same row) and \textbf{within-row deduplication} (enforcing $K$ distinct negatives per positive example).
+Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with \textbf{known true triples} in the training set; rejecting such collisions and redrawing replacements (\textbf{retries}) avoids penalizing true facts. Second, the \textbf{head/tail replacement policy} governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between \textbf{sampling with replacement} (allowing duplicate negatives within the same positive example) and \textbf{within-row deduplication} (enforcing $K$ distinct negatives per positive example).
 
 To focus updates on informative hard negatives, \textbf{self-adversarial negative sampling}~\cite{Sun2019} weights each negative example by its current model score. Letting $z_i^+ = z(h_i, r_i, t_i)$ and $z_{ij}^- = z(h'_{ij}, r_i, t'_{ij})$, the self-adversarial weight $w_{ij}$ with temperature $\alpha > 0$ is computed via a softmax over the $K$ negatives of positive example $i$:
 \begin{equation}
@@ -100,7 +100,7 @@ To focus updates on informative hard negatives, \textbf{self-adversarial negativ
          = \operatorname{softmax}_{j}(-\alpha z_{ij}^-).
   \label{eq:adv_weight}
 \end{equation}
-Treating $w_{ij}$ as detached constants during backpropagation, the mini-batch loss $L$ with sigmoid $\sigma(x) = 1 / (1 + e^{-x})$ is defined as:
+Treating $w_{ij}$ as detached constants during backpropagation, the loss $L$ over a mini-batch of size $B$ with sigmoid $\sigma(x) = 1 / (1 + e^{-x})$ is defined as:
 \begin{equation}
   L = -\frac{1}{2}\left[
         \sum_{i=1}^{B}\log\sigma(-z_i^+)
@@ -108,7 +108,7 @@ Treating $w_{ij}$ as detached constants during backpropagation, the mini-batch l
       \right].
   \label{eq:adv_loss}
 \end{equation}
-In Eq.~(\ref{eq:adv_weight}), harder negatives with smaller distance $z_{ij}^-$ receive larger weights $w_{ij}$. Moreover, the softmax ensures $\sum_{j=1}^{K} w_{ij} = 1$ for every positive example $i$: the $K$ negatives belonging to the same row compete for a fixed total gradient weight of $1$.
+In Eq.~(\ref{eq:adv_weight}), harder negatives with smaller distance $z_{ij}^-$ receive larger weights $w_{ij}$. Moreover, the softmax ensures $\sum_{j=1}^{K} w_{ij} = 1$ for every positive example $i$: the total negative weight assigned to each positive example is fixed to $1$ and distributed among its $K$ negatives.
 
 \section{Related Work and Positioning}
 \label{sec:related_work}
@@ -144,8 +144,8 @@ Table~\ref{tab:related_work} summarizes how our work compares with representativ
     NSCaching~\cite{Zhang2019} & Score-updated cache (CPU/GPU) & Separate head/tail dynamic caches & Drawn from cache & Alters proposal distribution via caching; we keep uniform proposal with self-adv.\ loss. \\
     PyTorch-BigGraph~\cite{Lerer2019} & Group-shared batching (CPU/GPU) & Shared negatives across group & Matrix scoring focus & Targets distributed/shared-negative scale; does not isolate per-positive direction effects. \\
     DGL-KE~\cite{Zheng2020} & Parallel CPU sampling & Group-shared negatives + tensor scoring & Optional exclusion flag & Relies on CPU sampling; does not study GPU filtering/retries or direction-induced MRR loss. \\
-    SMORE~\cite{Ren2022} & CPU / multi-GPU & Bidirectional query rejection + sharing & Query-level rejection & Targets multi-hop queries; ``bidirectional'' differs from mixing head/tail in one row. \\
-    Marius / MariusGNN~\cite{Mohoney2021,Waleffe2023} & Out-of-core / partition cache & Partition buffer \& pipeline ordering & Out-of-core graph I/O & Targets out-of-core I/O bottlenecks; we focus on GPU-resident $\mu$KG sampling rules. \\
+    SMORE~\cite{Ren2022} & CPU / multi-GPU & Bidirectional query rejection + sharing & Query-level rejection & Targets multi-hop queries; ``bidirectional'' differs from mixing head/tail within one positive example. \\
+    Marius / MariusGNN~\cite{Mohoney2021,Waleffe2023} & Out-of-core / partition cache & Partition buffer \& pipeline ordering & Not focused on filtering (out-of-core I/O) & Targets out-of-core I/O bottlenecks; we focus on GPU-resident $\mu$KG sampling rules. \\
     \midrule
     \textbf{This Thesis ($\mu$KG extension)} & \textbf{GPU-parallel tensor ops} & \textbf{Per-positive random head/tail (single-dir.)} & \textbf{Strict full-train filter; dup.\ allowed (dedup.\ tested)} & \textbf{Ablation analysis of GPU-parallel accuracy loss, quality-preserving GPU sampler design, and layered speedup attribution.} \\
     \bottomrule
@@ -188,8 +188,8 @@ Algorithm~\ref{alg:conventional} summarizes the exact negative sampling logic of
   \small
   \begin{tabular}{@{}rl@{}}
     \toprule
-    \multicolumn{2}{@{}l}{\textbf{Input:} Positive mini-batch $\mathcal{B} = \{(h_i, r_i, t_i)\}_{i=1}^{B}$, entity set $\mathcal{E}$, training true-triple set $\mathcal{T}_{\mathrm{train}}$,} \\
-    \multicolumn{2}{@{}l}{\phantom{\textbf{Input:}} negatives per positive $K$, maximum retry rounds $T_{\max}$}\\
+    \multicolumn{2}{@{}l}{\textbf{Input:} Positive mini-batch $\mathcal{B} = \{(h_i, r_i, t_i)\}_{i=1}^{B}$, entity set $\mathcal{E}$,} \\
+    \multicolumn{2}{@{}l}{\phantom{\textbf{Input:}} training true-triple set $\mathcal{T}_{\mathrm{train}}$, negatives per positive $K$, max rounds $T_{\max}$}\\
     \multicolumn{2}{@{}l}{\textbf{Output:} Mini-batch negative tensor $\mathcal{N} \in \mathbb{Z}^{B \times K \times 3}$}\\
     \midrule
     1: & $\mathcal{N} \leftarrow []$ \\
@@ -197,18 +197,19 @@ Algorithm~\ref{alg:conventional} summarizes the exact negative sampling logic of
     3: & \quad $S_{\mathrm{neg}} \leftarrow []$;\ $m \leftarrow K$ \quad $\triangleright$ Initialize remaining count $m$ \\
     4: & \quad \textbf{for} $i = 0, 1, \dots, T_{\max} - 1$ \textbf{do} \\
     5: & \qquad $c \sim \mathrm{Bernoulli}(0.5)$ \quad $\triangleright$ Redraw head (1) or tail (0) on every round \\
-    6: & \qquad $E_{\mathrm{cand}} \leftarrow \mathrm{RandomSampleWithoutReplacement}(\mathcal{E}, m)$ \\
-    7: & \qquad \textbf{if} $c = 1$ \textbf{then} $C \leftarrow \{(e, r, t) \mid e \in E_{\mathrm{cand}}\}$ \textbf{else} $C \leftarrow \{(h, r, e) \mid e \in E_{\mathrm{cand}}\}$ \\
-    8: & \qquad \textbf{if} $i = T_{\max} - 1$ \textbf{then} \quad $\triangleright$ Skip collision filtering on final attempt \\
-    9: & \quad\qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C)$;\ \textbf{break} \\
-    10: & \qquad $C_{\mathrm{valid}} \leftarrow C \setminus \mathcal{T}_{\mathrm{train}}$ \quad $\triangleright$ Batch set-difference filtering \\
-    11: & \qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C_{\mathrm{valid}})$ \\
-    12: & \qquad \textbf{if} $|S_{\mathrm{neg}}| = K$ \textbf{then break} \\
-    13: & \qquad $m \leftarrow K - |S_{\mathrm{neg}}|$ \quad $\triangleright$ Retry only missing slots \\
-    14: & \quad \textbf{end for} \\
-    15: & \quad $\mathcal{N}.\mathrm{append}(S_{\mathrm{neg}})$ \\
-    16: & \textbf{end for} \\
-    17: & \textbf{return} $\mathrm{Tensor}(\mathcal{N})$ \\
+    6: & \qquad $E_{\mathrm{cand}} \leftarrow \mathrm{SampleWithoutReplacement}(\mathcal{E}, m)$ \\
+    7: & \qquad \textbf{if} $c = 1$ \textbf{then} $C \leftarrow \{(e, r, t) \mid e \in E_{\mathrm{cand}}\}$ \\
+    8: & \qquad \textbf{else} $C \leftarrow \{(h, r, e) \mid e \in E_{\mathrm{cand}}\}$ \\
+    9: & \qquad \textbf{if} $i = T_{\max} - 1$ \textbf{then} \quad $\triangleright$ Skip collision filtering on final attempt \\
+    10: & \quad\qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C)$;\ \textbf{break} \\
+    11: & \qquad $C_{\mathrm{valid}} \leftarrow C \setminus \mathcal{T}_{\mathrm{train}}$ \quad $\triangleright$ Batch set-difference filtering \\
+    12: & \qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C_{\mathrm{valid}})$ \\
+    13: & \qquad \textbf{if} $|S_{\mathrm{neg}}| = K$ \textbf{then break} \\
+    14: & \qquad $m \leftarrow K - |S_{\mathrm{neg}}|$ \quad $\triangleright$ Retry only missing slots \\
+    15: & \quad \textbf{end for} \\
+    16: & \quad $\mathcal{N}.\mathrm{append}(S_{\mathrm{neg}})$ \\
+    17: & \textbf{end for} \\
+    18: & \textbf{return} $\mathrm{Tensor}(\mathcal{N})$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -217,8 +218,8 @@ Four implementation properties stand out in Algorithm~\ref{alg:conventional}:
 \begin{enumerate}[leftmargin=1.8em]
   \item \textbf{Per-positive sequential loop (Line~2):} Positive examples in the mini-batch are processed one by one in Python.
   \item \textbf{Direction redraw on every retry (Line~5):} Because $\mathrm{Bernoulli}(0.5)$ is called inside the retry loop, positive examples that collide and retry can end up with mixed head and tail negatives.
-  \item \textbf{Within-round sampling without replacement and set-difference filtering (Lines~6--10):} Each attempt draws $m$ distinct entities (\texttt{random.sample}) and filters collisions via a single set difference $C \setminus \mathcal{T}_{\mathrm{train}}$ (while concatenating results into a list across rounds without cross-round deduplication).
-  \item \textbf{Unfiltered final-round fallback (Lines~8--9):} If $K$ valid negatives have not been collected by round $T_{\max} - 1$, the final attempt appends candidates directly without filtering against $\mathcal{T}_{\mathrm{train}}$.
+  \item \textbf{Within-round sampling without replacement and set-difference filtering (Lines~6--11):} Each attempt draws $m$ distinct entities (\texttt{random.sample}) and filters collisions via a single set difference $C \setminus \mathcal{T}_{\mathrm{train}}$ (while concatenating results into a list across rounds without cross-round deduplication).
+  \item \textbf{Unfiltered final-round fallback (Lines~9--10):} If $K$ valid negatives have not been collected by round $T_{\max} - 1$, the final attempt appends candidates directly without filtering against $\mathcal{T}_{\mathrm{train}}$.
 \end{enumerate}
 
 \subsection{Computational Bottleneck and Structural Problems}
@@ -257,7 +258,7 @@ CPU negative sampling consumes \textbf{414.730\,ms (89.02\%)} of each 465.882\,m
 Beyond raw runtime, three structural issues motivate our redesign:
 \begin{itemize}[leftmargin=1.6em]
   \item \textbf{Problem 1 (GPU unfriendliness of sequential variable retries):} Algorithm~\ref{alg:conventional} relies on per-positive Python loops, variable-length lists, and irregular retry counts, preventing direct translation into bulk GPU tensor operations.
-  \item \textbf{Problem 2 (Accuracy risk when altering sampling rules for GPU parallelization):} Simplifying the rule for branch-free GPU parallelism (e.g., tail-only corruption or mixing head and tail negatives within each positive row) alters the training signal under self-adversarial weighting (Eq.~(\ref{eq:adv_weight})) and risks severe link prediction accuracy loss.
+  \item \textbf{Problem 2 (Accuracy risk when altering sampling rules for GPU parallelization):} Altering the sampling rule for branch-free GPU parallelism (e.g., tail-only corruption or mixing head and tail negatives within each positive example) changes the training signal under self-adversarial weighting (Eq.~(\ref{eq:adv_weight})) and risks severe link prediction accuracy loss.
   \item \textbf{Problem 3 (Unfiltered final-round fallback):} Omitting collision filtering on the last retry leaves a latent correctness risk of admitting known true triples as negative examples.
 \end{itemize}
 
