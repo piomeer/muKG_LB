@@ -33,17 +33,20 @@
 \renewcommand{\bibname}{参考文献}
 
 % ヘッダ・フッタ設定（前輩論文準拠：左に章番号・章タイトル，右にページ番号，下に横線）
-\pagestyle{fancy}
-\fancyhf{}
-\renewcommand{\chaptermark}[1]{\markboth{第\,\thechapter\,章\quad #1}{}}
-\fancyhead[L]{\small\leftmark}
-\fancyhead[R]{\small\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
-\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{thesis}{%
+  \fancyhf{}%
+  \fancyhead[L]{\small\leftmark}%
+  \fancyhead[R]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0.4pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \renewcommand{\chaptermark}[1]{\markboth{第\,\thechapter\,章\quad ##1}{}}%
+  \renewcommand{\sectionmark}[1]{}%
+}
 \fancypagestyle{plain}{%
   \fancyhf{}%
   \fancyfoot[C]{\small\thepage}%
   \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
 }
 
 % 概要・Abstract 用の左右広余白環境（前輩論文準拠）
@@ -125,7 +128,7 @@ Across 204 independent evaluation jobs (12 paired random seeds) for TransE with 
 \clearpage
 
 % ==================== 本文（Main Chapters） ====================
-\pagestyle{fancy}
+\pagestyle{thesis}
 \pagenumbering{arabic}
 
 \input{chapters/ch01_ja}
