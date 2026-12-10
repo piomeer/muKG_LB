@@ -31,43 +31,43 @@ def fp(lang, size=11, weight="normal"):
 
 def make_fig2_1(lang: str):
     """Fig 2.1: Knowledge Graph structure, triples, and Link Prediction."""
-    fig, ax = plt.subplots(figsize=(8.8, 4.4), dpi=300)
+    fig, ax = plt.subplots(figsize=(8.8, 4.7), dpi=300)
     ax.set_xlim(0, 10)
-    ax.set_ylim(0, 5.3)
+    ax.set_ylim(0, 5.4)
     ax.axis("off")
 
     if lang == "ja":
         nodes = {
-            "tokyo": (1.7, 3.25, "東京\n(Tokyo)", "#DCEEFF", "#2563EB"),
-            "japan": (5.0, 3.25, "日本\n(Japan)", "#DCEEFF", "#2563EB"),
-            "asia":  (8.3, 3.25, "アジア\n(Asia)",  "#DCEEFF", "#2563EB"),
-            "osaka": (5.0, 1.50, "大阪\n(Osaka)", "#DCEEFF", "#2563EB"),
+            "japan": (1.65, 2.80, "日本\n(Japan)", "#DCEEFF", "#2563EB"),
+            "tokyo": (5.00, 3.95, "東京\n(Tokyo)", "#DCEEFF", "#2563EB"),
+            "osaka": (5.00, 1.65, "大阪\n(Osaka)", "#DCEEFF", "#2563EB"),
+            "asia":  (8.35, 2.80, "アジア\n(Asia)", "#DCEEFF", "#2563EB"),
         }
-        r_cap = "首都である"
+        r_city = "都市"
         r_loc = "位置する"
         r_miss = "位置する？（欠損リンク）"
         title_box = "観測された正例（既知の正しいトリプル）とリンク予測の例"
         ex_text = (
-            "正例の例:  (東京，首都である，日本)，(日本，位置する，アジア)，(大阪，位置する，日本)\n"
+            "正例の例:  (日本，都市，東京)，(日本，都市，大阪)，(日本，位置する，アジア)\n"
             "リンク予測の例:  尾側予測 (東京，位置する，?)  →  候補エンティティを順位付けして「アジア」を予測"
         )
     else:
         nodes = {
-            "tokyo": (1.7, 3.25, "Tokyo", "#DCEEFF", "#2563EB"),
-            "japan": (5.0, 3.25, "Japan", "#DCEEFF", "#2563EB"),
-            "asia":  (8.3, 3.25, "Asia",  "#DCEEFF", "#2563EB"),
-            "osaka": (5.0, 1.50, "Osaka", "#DCEEFF", "#2563EB"),
+            "japan": (1.65, 2.80, "Japan", "#DCEEFF", "#2563EB"),
+            "tokyo": (5.00, 3.95, "Tokyo", "#DCEEFF", "#2563EB"),
+            "osaka": (5.00, 1.65, "Osaka", "#DCEEFF", "#2563EB"),
+            "asia":  (8.35, 2.80, "Asia",  "#DCEEFF", "#2563EB"),
         }
-        r_cap = "capital_of"
+        r_city = "has_city"
         r_loc = "located_in"
         r_miss = "located_in? (missing link)"
         title_box = "Observed Positive Examples (Known True Triples) and Link Prediction"
         ex_text = (
-            "Positive examples:  (Tokyo, capital_of, Japan),  (Japan, located_in, Asia),  (Osaka, located_in, Japan)\n"
+            "Positive examples:  (Japan, has_city, Tokyo),  (Japan, has_city, Osaka),  (Japan, located_in, Asia)\n"
             "Link prediction:  Tail query (Tokyo, located_in, ?)  ->  rank candidate entities to predict Asia"
         )
 
-    ax.text(5.0, 5.05, title_box, ha="center", va="center", fontproperties=fp(lang, 11.5, "bold"), color="#1E293B")
+    ax.text(5.0, 5.10, title_box, ha="center", va="center", fontproperties=fp(lang, 11.5, "bold"), color="#1E293B")
 
     rad = 0.50
     for key, (x, y, lbl, fc, ec) in nodes.items():
@@ -75,28 +75,41 @@ def make_fig2_1(lang: str):
         ax.add_patch(circ)
         ax.text(x, y, lbl, ha="center", va="center", fontproperties=fp(lang, 10, "bold"), color="#0F172A", zorder=4)
 
-    def draw_arrow(p1, p2, label, color="#334155", ls="-", rad_arc=0.0, tx_off=(0, 0.22)):
+    def draw_edge(k1, k2, label, color="#334155", ls="-", tx_off=(0.0, 0.22)):
+        x1, y1 = nodes[k1][0], nodes[k1][1]
+        x2, y2 = nodes[k2][0], nodes[k2][1]
+        dx, dy = x2 - x1, y2 - y1
+        dist = (dx ** 2 + dy ** 2) ** 0.5
+        ux, uy = dx / dist, dy / dist
+        p1 = (x1 + ux * (rad + 0.03), y1 + uy * (rad + 0.03))
+        p2 = (x2 - ux * (rad + 0.03), y2 - uy * (rad + 0.03))
         arr = FancyArrowPatch(
             p1, p2,
-            connectionstyle=f"arc3,rad={rad_arc}",
             arrowstyle="-|>,head_length=7,head_width=4.5",
-            linewidth=1.8, linestyle=ls, color=color, zorder=2
+            linewidth=1.9, linestyle=ls, color=color, zorder=2
         )
         ax.add_patch(arr)
         mx = (p1[0] + p2[0]) / 2 + tx_off[0]
         my = (p1[1] + p2[1]) / 2 + tx_off[1]
-        ax.text(mx, my, label, ha="center", va="center", fontproperties=fp(lang, 9.2, "bold" if ls != "-" else "normal"),
-                color=color, bbox=dict(boxstyle="round,pad=0.20", facecolor="white", edgecolor="none", alpha=0.95), zorder=5)
+        ax.text(
+            mx, my, label, ha="center", va="center",
+            fontproperties=fp(lang, 9.4, "bold" if ls != "-" else "normal"),
+            color=color,
+            bbox=dict(boxstyle="round,pad=0.22", facecolor="white", edgecolor="none", alpha=0.95),
+            zorder=5
+        )
 
-    draw_arrow((1.7 + rad, 3.25), (5.0 - rad, 3.25), r_cap, tx_off=(0, 0.25))
-    draw_arrow((5.0 + rad, 3.25), (8.3 - rad, 3.25), r_loc, tx_off=(0, 0.25))
-    draw_arrow((5.0, 1.50 + rad), (5.0, 3.25 - rad), r_loc, tx_off=(0.75, 0.0))
+    # Observed positive edges (solid)
+    draw_edge("japan", "tokyo", r_city, tx_off=(-0.22, 0.28))
+    draw_edge("japan", "osaka", r_city, tx_off=(-0.22, -0.28))
+    draw_edge("japan", "asia",  r_loc,  tx_off=(0.0, 0.24))
 
-    draw_arrow((1.7 + 0.34, 3.25 + 0.38), (8.3 - 0.34, 3.25 + 0.38), r_miss, color="#DC2626", ls="--", rad_arc=-0.20, tx_off=(0, 0.86))
+    # Missing link to predict (dashed red)
+    draw_edge("tokyo", "asia", r_miss, color="#DC2626", ls="--", tx_off=(0.55, 0.34))
 
-    box = FancyBboxPatch((0.30, 0.12), 9.40, 0.66, boxstyle="round,pad=0.08", facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=1.1)
+    box = FancyBboxPatch((0.25, 0.14), 9.50, 0.72, boxstyle="round,pad=0.08", facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=1.1)
     ax.add_patch(box)
-    ax.text(5.0, 0.45, ex_text, ha="center", va="center", fontproperties=fp(lang, 8.6), color="#334155")
+    ax.text(5.0, 0.50, ex_text, ha="center", va="center", fontproperties=fp(lang, 8.6), color="#334155")
 
     fig.tight_layout(pad=0.2)
     fig.savefig(OUT_DIR / f"fig2_1_kg_link_prediction_{lang}.png", dpi=300, bbox_inches="tight")

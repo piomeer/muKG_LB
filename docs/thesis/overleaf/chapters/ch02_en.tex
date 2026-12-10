@@ -20,7 +20,7 @@ A Knowledge Graph (KG) is a structured knowledge base that represents real-world
 Let $\mathcal{E}$ be a finite set of entities and $\mathcal{R}$ be a finite set of relations. A Knowledge Graph $\mathcal{G} = (\mathcal{E}, \mathcal{R}, \mathcal{T})$ is defined by a set of observed facts $\mathcal{T} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}$. Each element $(h, r, t) \in \mathcal{T}$ is called a \textbf{triple}, where $h \in \mathcal{E}$ is the \textbf{head entity}, $r \in \mathcal{R}$ is the \textbf{relation}, and $t \in \mathcal{E}$ is the \textbf{tail entity}.
 \end{definition}
 
-Figure~\ref{fig:kg_lp} illustrates a small example. The fact ``Tokyo is the capital of Japan'' is encoded as the triple $(\text{Tokyo}, \text{capital\_of}, \text{Japan})$, and observed triples such as $(\text{Japan}, \text{located\_in}, \text{Asia})$ and $(\text{Osaka}, \text{located\_in}, \text{Japan})$ constitute \textbf{positive examples}.
+Figure~\ref{fig:kg_lp} illustrates a small example. The fact that ``Japan has the city Tokyo'' is encoded as the triple $(\text{Japan}, \text{has\_city}, \text{Tokyo})$, and observed triples such as $(\text{Japan}, \text{has\_city}, \text{Osaka})$ and $(\text{Japan}, \text{located\_in}, \text{Asia})$ constitute \textbf{positive examples}.
 
 \begin{figure}[tb]
   \centering
@@ -36,7 +36,7 @@ A foundational premise in KG modeling is the \textbf{Open-World Assumption (OWA)
 
 \textbf{Link prediction (KG completion)} aims to infer missing triples from an incomplete KG~\cite{Bordes2013}. For each evaluation positive example $(h, r, t)$, two queries are constructed: a \textbf{head prediction} query $(?, r, t)$ and a \textbf{tail prediction} query $(h, r, ?)$. For tail prediction, the model scores $(h, r, e)$ for every candidate entity $e \in \mathcal{E}$, sorts all entities from most plausible to least plausible, and records the rank of the ground-truth tail $t$. Head prediction symmetrically evaluates the rank of $h$.
 
-Because multiple entities can be valid answers to the same query, standard evaluation adopts the \textbf{filtered setting}~\cite{Bordes2013}, which removes all other \textbf{known true triples} from the candidate ranking so that ranking another true fact above the target is not penalized. Specifically, validation filters known true triples in the training and validation splits, whereas testing filters known true triples across training, validation, and test splits. When ties occur with the ground-truth score, we compute the \textbf{average tie rank} $\mathrm{rank}_i$.
+Because multiple entities can be valid answers to the same query (e.g., both Tokyo and Osaka for $(\text{Japan}, \text{has\_city}, ?)$), standard evaluation adopts the \textbf{filtered setting}~\cite{Bordes2013}, which removes all other \textbf{known true triples} from the candidate ranking so that ranking another true fact above the target is not penalized. Specifically, validation filters known true triples in the training and validation splits, whereas testing filters known true triples across training, validation, and test splits. When ties occur with the ground-truth score, we compute the \textbf{average tie rank} $\mathrm{rank}_i$.
 
 Given filtered ranks $\mathrm{rank}_1, \dots, \mathrm{rank}_N$ over all $N$ queries (combining head and tail queries equally), link prediction accuracy is measured by \textbf{MRR (Mean Reciprocal Rank)} and \textbf{Hits@$k$}.
 
