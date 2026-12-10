@@ -1,0 +1,9 @@
+# Minimal dependencies for muKG GPU Negative Sampling Demo
+#
+# Recommended CPU-only install (no NVIDIA GPU required):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install numpy
+#
+# If CUDA-enabled PyTorch is installed on a GPU PC, demo.py will use GPU automatically.
+torch>=2.0.0
+numpy>=1.24.0
