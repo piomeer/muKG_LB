@@ -9,13 +9,14 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{geometry}
-\geometry{top=25mm, bottom=25mm, left=25mm, right=25mm}
+\geometry{top=25mm, bottom=25mm, left=25mm, right=25mm, headheight=14pt}
 
 \usepackage{graphicx}
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{cite}
+\usepackage{fancyhdr}
 \usepackage[hidelinks]{hyperref}
 
 \theoremstyle{definition}
@@ -24,6 +25,40 @@
 \renewcommand{\thealg}{\thechapter.\arabic{alg}}
 
 \renewcommand{\baselinestretch}{1.15}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{Chapter~\thechapter\quad #1}{}}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\newenvironment{thesisabstract}[1]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{chapter}{#1}
+  \vspace*{1.0cm}
+  \begin{center}
+    {\large\bfseries #1\par}
+  \end{center}
+  \vspace{0.8cm}
+  \begin{list}{}{%
+    \setlength{\leftmargin}{15mm}%
+    \setlength{\rightmargin}{15mm}%
+    \setlength{\listparindent}{1.2em}%
+    \setlength{\itemindent}{\listparindent}%
+    \setlength{\parsep}{0pt}%
+  }%
+  \item\relax
+}{%
+  \end{list}
+}
 
 \begin{document}
 
@@ -53,19 +88,16 @@
 \end{titlepage}
 
 % ==================== Front Matter ====================
+\pagestyle{plain}
 \pagenumbering{roman}
 
-\chapter*{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}
+\begin{thesisabstract}{Abstract}
+Knowledge Graph Embedding (KGE) is essential for completing incomplete Knowledge Graphs (KGs) and supporting external factual knowledge in modern AI systems. However, KGE training with self-adversarial negative sampling ($K = 150$ negative examples per positive example) incurs heavy overhead from candidate generation, collision filtering against known true triples, and retry loops. In the existing CPU implementation of $\mu$KG (the conventional method), TransE training on FB15k-237 (batch size 5,000) spends 414.730\,ms per full batch on negative-example generation out of 465.882\,ms total step time (25.242\,s/epoch), making negative sampling the dominant training bottleneck.
 
-Knowledge Graph Embedding (KGE) is essential for completing incomplete Knowledge Graphs (KGs) and supporting external factual knowledge in modern AI systems. However, KGE training with self-adversarial negative sampling ($K = 150$ negative examples per positive example) incurs heavy overhead from candidate generation, collision filtering against known true triples, and retry loops. In the existing CPU implementation of $\mu$KG (the \textbf{conventional method}), TransE training on FB15k-237 (batch size 5,000) spends 414.730\,ms per full batch on negative-example generation out of 465.882\,ms total step time (25.242\,s/epoch), making negative sampling the dominant training bottleneck.
+While GPU parallelization of negative sampling can markedly accelerate training, naive speed-first designs caused severe drops in link prediction accuracy: an initial tail-only GPU prototype (C1) degraded head-entity prediction, and a mixed-direction design (fixed 75 head + 75 tail negative examples per positive example with strict filtering) sped up per-epoch training by $\sim$8.45$\times$ while dropping test MRR to 0.9226 of the conventional method ($\sim$7.74\% loss)---a drop replicated on the rule-matched CPU implementation. Through an ablation study (3 paired seeds) decoupling head/tail replacement policy from within-row deduplication, we identify mixed head/tail negative examples within the same positive example---not GPU execution---as the primary cause of accuracy loss. We then design a single-direction GPU-parallel method (M10, randomly selecting head or tail per positive example to generate 150 same-direction negative examples in parallel with duplicates allowed and strict filtering), its deduplicated counterpart (M11), and a six-path comparative evaluation framework.
 
-While GPU parallelization of negative sampling can markedly accelerate training, naive speed-first designs caused severe drops in link prediction accuracy: an initial tail-only GPU prototype (\textbf{C1}) degraded head-entity prediction, and a mixed-direction design (fixed 75 head + 75 tail negative examples per positive example with strict filtering) sped up per-epoch training by $\sim$8.45$\times$ while dropping test MRR to 0.9226 of the conventional method ($\sim$\textbf{7.74\%} loss)---a drop replicated on the rule-matched CPU implementation. Through an ablation study (3 paired seeds) decoupling head/tail replacement policy from within-row deduplication, we identify mixed head/tail negative examples within the same positive example---not GPU execution---as the primary cause of accuracy loss. We then design a single-direction GPU-parallel method (\textbf{M10}, randomly selecting head or tail per positive example to generate 150 same-direction negative examples in parallel with duplicates allowed and strict filtering), its deduplicated counterpart (\textbf{M11}), and a six-path comparative evaluation framework.
-
-Across 204 independent evaluation jobs (12 paired random seeds) for TransE with self-adversarial loss on FB15k-237 and a single RTX 3070, \textbf{M10} attains a paired test MRR geometric mean ratio of \textbf{0.9987} relative to the conventional method, effectively eliminating the $\sim$7.74\% degradation, while switching from mixed to single-direction rows on the identical GPU path improves test MRR by $\sim$\textbf{+8.86\%} (1.0886). In efficiency, \textbf{M10} achieves \textbf{8.44$\times$} per-epoch speedup over the conventional method (25.242\,s $\rightarrow$ 2.992\,s) and \textbf{3.55$\times$} matched-rule GPU-over-CPU execution speedup, compressing full-batch sampling from 414.730\,ms to 7.074\,ms. Enforcing within-row deduplication (\textbf{M11}) adds \textbf{+21.98\%} epoch runtime without establishing clear additional accuracy gain (test MRR ratio 1.0016 over M10), confirming \textbf{M10} as the stronger practical trade-off. Total training time including periodic validation also drops \textbf{4.86$\times$} (8.070\,h $\rightarrow$ 1.659\,h), revealing fixed-frequency validation ($\sim$\textbf{46.2\%} of M10 total training time) as the next system bottleneck. Weight-distribution analysis on trained models further shows that head negative examples in mixed rows absorb $\sim$60\%--61\% of self-adversarial softmax weight despite equal 50/50 counts, providing a clue consistent with the observed tail-prediction drop. Overall, these findings demonstrate that the head/tail replacement policy is as critical as execution hardware when parallelizing KGE negative sampling on GPUs.
-
-\vspace{0.8em}
-\noindent\textbf{Keywords:} Knowledge Graph Embedding, Negative Sampling, GPU Parallelization, Replacement Policy, Accuracy--Efficiency Trade-off
+Across 204 independent evaluation jobs (12 paired random seeds) for TransE with self-adversarial loss on FB15k-237 and a single RTX 3070, M10 attains a paired test MRR geometric mean ratio of 0.9987 relative to the conventional method, effectively eliminating the $\sim$7.74\% degradation, while switching from mixed to single-direction rows on the identical GPU path improves test MRR by $\sim$+8.86\% (1.0886). In efficiency, M10 achieves 8.44$\times$ per-epoch speedup over the conventional method (25.242\,s $\rightarrow$ 2.992\,s) and 3.55$\times$ matched-rule GPU-over-CPU execution speedup, compressing full-batch sampling from 414.730\,ms to 7.074\,ms. Enforcing within-row deduplication (M11) adds +21.98\% epoch runtime without establishing clear additional accuracy gain (test MRR ratio 1.0016 over M10), confirming M10 as the stronger practical trade-off. Total training time including periodic validation also drops 4.86$\times$ (8.070\,h $\rightarrow$ 1.659\,h), revealing fixed-frequency validation ($\sim$46.2\% of M10 total training time) as the next system bottleneck. Weight-distribution analysis on trained models further shows that head negative examples in mixed rows absorb $\sim$60\%--61\% of self-adversarial softmax weight despite equal 50/50 counts, providing a clue consistent with the observed tail-prediction drop. Overall, these findings demonstrate that the head/tail replacement policy is as critical as execution hardware when parallelizing KGE negative sampling on GPUs.
+\end{thesisabstract}
 
 \clearpage
 \tableofcontents
@@ -76,6 +108,7 @@ Across 204 independent evaluation jobs (12 paired random seeds) for TransE with 
 \clearpage
 
 % ==================== Main Chapters ====================
+\pagestyle{fancy}
 \pagenumbering{arabic}
 
 \input{chapters/ch01_en}
@@ -87,6 +120,7 @@ Across 204 independent evaluation jobs (12 paired random seeds) for TransE with 
 
 % ==================== References ====================
 \clearpage
+\markboth{References}{}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 

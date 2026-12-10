@@ -1,4 +1,4 @@
-\chapter{Background and Related Work}
+\chapter{Knowledge Graph Embedding Training and Negative Sampling Methods}
 \label{ch:background}
 
 \section{Preface}
@@ -13,14 +13,14 @@ Section~\ref{sec:kg_lp} formally defines Knowledge Graphs, the open-world assump
 \subsection{Knowledge Graphs and the Open-World Assumption}
 \label{subsec:kg_owa}
 
-A Knowledge Graph (KG) is a structured knowledge base that represents real-world objects (people, places, concepts) as vertices (\textbf{entities}) and semantic links between them as labeled directed edges (\textbf{relations})~\cite{Ji2021}. We formally define a KG and its fundamental data unit, the \textbf{triple}, as follows.
+A Knowledge Graph (KG) is a structured knowledge base that represents real-world objects (people, places, concepts) as vertices (entities) and semantic links between them as labeled directed edges (relations)~\cite{Ji2021}. We formally define a KG and its fundamental data unit, the triple, as follows.
 
 \begin{definition}[Knowledge Graph and Triple]
 \label{def:kg_triple}
-Let $\mathcal{E}$ be a finite set of entities and $\mathcal{R}$ be a finite set of relations. A Knowledge Graph $\mathcal{G} = (\mathcal{E}, \mathcal{R}, \mathcal{T})$ is defined by a set of observed facts $\mathcal{T} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}$. Each element $(h, r, t) \in \mathcal{T}$ is called a \textbf{triple}, where $h \in \mathcal{E}$ is the \textbf{head entity}, $r \in \mathcal{R}$ is the \textbf{relation}, and $t \in \mathcal{E}$ is the \textbf{tail entity}.
+Let $\mathcal{E}$ be a finite set of entities and $\mathcal{R}$ be a finite set of relations. A Knowledge Graph $\mathcal{G} = (\mathcal{E}, \mathcal{R}, \mathcal{T})$ is defined by a set of observed facts $\mathcal{T} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}$. Each element $(h, r, t) \in \mathcal{T}$ is called a triple, where $h \in \mathcal{E}$ is the head entity, $r \in \mathcal{R}$ is the relation, and $t \in \mathcal{E}$ is the tail entity.
 \end{definition}
 
-Figure~\ref{fig:kg_lp} illustrates a small example. The fact that ``Japan has the city Tokyo'' is encoded as the triple $(\text{Japan}, \text{has\_city}, \text{Tokyo})$, and observed triples such as $(\text{Japan}, \text{has\_city}, \text{Osaka})$ and $(\text{Japan}, \text{located\_in}, \text{Asia})$ constitute \textbf{positive examples}.
+Figure~\ref{fig:kg_lp} illustrates a small example. The fact that ``Japan has the city Tokyo'' is encoded as the triple $(\text{Japan}, \text{has\_city}, \text{Tokyo})$, and observed triples such as $(\text{Japan}, \text{has\_city}, \text{Osaka})$ and $(\text{Japan}, \text{located\_in}, \text{Asia})$ constitute positive examples.
 
 \begin{figure}[tb]
   \centering
@@ -29,16 +29,16 @@ Figure~\ref{fig:kg_lp} illustrates a small example. The fact that ``Japan has th
   \label{fig:kg_lp}
 \end{figure}
 
-A foundational premise in KG modeling is the \textbf{Open-World Assumption (OWA)}. Real-world KG training sets contain only observed positive examples and provide no explicit negative examples. Furthermore, large KGs are inherently incomplete; for instance, $(\text{Tokyo}, \text{located\_in}, \text{Asia})$ is true in reality even though the edge is absent in Figure~\ref{fig:kg_lp}. Under the OWA, any triple not present in $\mathcal{T}$ is treated as \emph{unobserved} rather than definitively false~\cite{Ji2021}. Accordingly, negative sampling (introduced in Section~\ref{subsec:ns_self_adv}) is an approximation that treats unobserved triples as tentative negative examples, which inherently carries the risk of sampling true but unobserved facts as negatives.
+A foundational premise in KG modeling is the Open-World Assumption (OWA). Real-world KG training sets contain only observed positive examples and provide no explicit negative examples. Furthermore, large KGs are inherently incomplete; for instance, $(\text{Tokyo}, \text{located\_in}, \text{Asia})$ is true in reality even though the edge is absent in Figure~\ref{fig:kg_lp}. Under the OWA, any triple not present in $\mathcal{T}$ is treated as \emph{unobserved} rather than definitively false~\cite{Ji2021}. Accordingly, negative sampling (introduced in Section~\ref{subsec:ns_self_adv}) is an approximation that treats unobserved triples as tentative negative examples, which inherently carries the risk of sampling true but unobserved facts as negatives.
 
 \subsection{Link Prediction Task and Evaluation Metrics}
 \label{subsec:lp_metrics}
 
-\textbf{Link prediction (KG completion)} aims to infer missing triples from an incomplete KG~\cite{Bordes2013}. For each evaluation positive example $(h, r, t)$, two queries are constructed: a \textbf{head prediction} query $(?, r, t)$ and a \textbf{tail prediction} query $(h, r, ?)$. For tail prediction, the model scores $(h, r, e)$ for every candidate entity $e \in \mathcal{E}$, sorts all entities from most plausible to least plausible, and records the rank of the ground-truth tail $t$. Head prediction symmetrically evaluates the rank of $h$.
+Link prediction (KG completion) aims to infer missing triples from an incomplete KG~\cite{Bordes2013}. For each evaluation positive example $(h, r, t)$, two queries are constructed: a head prediction query $(?, r, t)$ and a tail prediction query $(h, r, ?)$. For tail prediction, the model scores $(h, r, e)$ for every candidate entity $e \in \mathcal{E}$, sorts all entities from most plausible to least plausible, and records the rank of the ground-truth tail $t$. Head prediction symmetrically evaluates the rank of $h$.
 
-Because multiple entities can be valid answers to the same query (e.g., both Tokyo and Osaka for $(\text{Japan}, \text{has\_city}, ?)$), standard evaluation adopts the \textbf{filtered setting}~\cite{Bordes2013}, which removes all other \textbf{known true triples} from the candidate ranking so that ranking another true fact above the target is not penalized. Specifically, validation filters known true triples in the training and validation splits, whereas testing filters known true triples across training, validation, and test splits. When ties occur with the ground-truth score, we compute the \textbf{average tie rank} $\mathrm{rank}_i$.
+Because multiple entities can be valid answers to the same query (e.g., both Tokyo and Osaka for $(\text{Japan}, \text{has\_city}, ?)$), standard evaluation adopts the filtered setting~\cite{Bordes2013}, which removes all other known true triples from the candidate ranking so that ranking another true fact above the target is not penalized. Specifically, validation filters known true triples in the training and validation splits, whereas testing filters known true triples across training, validation, and test splits. When ties occur with the ground-truth score, we compute the average tie rank $\mathrm{rank}_i$.
 
-Given filtered ranks $\mathrm{rank}_1, \dots, \mathrm{rank}_N$ over all $N$ queries (combining head and tail queries equally), link prediction accuracy is measured by \textbf{MRR (Mean Reciprocal Rank)} and \textbf{Hits@$k$}.
+Given filtered ranks $\mathrm{rank}_1, \dots, \mathrm{rank}_N$ over all $N$ queries (combining head and tail queries equally), link prediction accuracy is measured by MRR (Mean Reciprocal Rank) and Hits@$k$.
 
 \begin{definition}[MRR (Mean Reciprocal Rank)]
 \label{def:mrr}
@@ -59,7 +59,7 @@ For a positive integer $k$ (typically $k \in \{1, 3, 10\}$), Hits@$k$ is the fra
 where $\mathbb{I}(\cdot)$ is the indicator function returning $1$ if the condition holds and $0$ otherwise.
 \end{definition}
 
-Both MRR and Hits@$k$ lie in $[0, 1]$, with higher values indicating better link prediction accuracy (e.g., always ranking the true entity 1st gives $\mathrm{MRR}=1.0$, and always ranking it 2nd gives $\mathrm{MRR}=0.5$). Benchmark datasets such as \textbf{FB15k-237}~\cite{Toutanova2015} (constructed from Freebase with inverse-relation leakage removed) define a \textbf{standard data split} into training, validation, and test sets. During training, \textbf{periodic validation} evaluates link prediction accuracy on the validation split at fixed epoch intervals to select the best-performing checkpoint prior to final test evaluation.
+Both MRR and Hits@$k$ lie in $[0, 1]$, with higher values indicating better link prediction accuracy (e.g., always ranking the true entity 1st gives $\mathrm{MRR}=1.0$, and always ranking it 2nd gives $\mathrm{MRR}=0.5$). Benchmark datasets such as FB15k-237~\cite{Toutanova2015} (constructed from Freebase with inverse-relation leakage removed) define a standard data split into training, validation, and test sets. During training, periodic validation evaluates link prediction accuracy on the validation split at fixed epoch intervals to select the best-performing checkpoint prior to final test evaluation.
 
 \section{Knowledge Graph Embedding Models and Negative Sampling}
 \label{sec:kge_ns}
@@ -67,7 +67,7 @@ Both MRR and Hits@$k$ lie in $[0, 1]$, with higher values indicating better link
 \subsection{Knowledge Graph Embeddings and TransE}
 \label{subsec:kge_transe}
 
-Knowledge Graph Embedding (KGE) maps each entity $e \in \mathcal{E}$ and relation $r \in \mathcal{R}$ into a $d$-dimensional continuous vector space ($\mathbf{e}_e, \mathbf{e}_r \in \mathbb{R}^d$) and evaluates triple plausibility via a scoring function~\cite{Ji2021}. \textbf{TransE}~\cite{Bordes2013} is a foundational translational model that interprets each relation as a vector translation from head to tail.
+Knowledge Graph Embedding (KGE) maps each entity $e \in \mathcal{E}$ and relation $r \in \mathcal{R}$ into a $d$-dimensional continuous vector space ($\mathbf{e}_e, \mathbf{e}_r \in \mathbb{R}^d$) and evaluates triple plausibility via a scoring function~\cite{Ji2021}. TransE~\cite{Bordes2013} is a foundational translational model that interprets each relation as a vector translation from head to tail.
 
 \begin{definition}[TransE Scoring Function]
 \label{def:transe}
@@ -90,11 +90,11 @@ As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \
 \subsection{Negative Sampling and Self-Adversarial Loss}
 \label{subsec:ns_self_adv}
 
-Because KG training sets contain only positive examples, minimizing positive distances alone would collapse all embeddings to a single point. KGE training therefore relies on \textbf{negative sampling}: for each positive example $(h_i, r_i, t_i)$, either the head or tail entity is replaced by another entity $e' \in \mathcal{E}$ to generate $K$ artificial \textbf{negative examples} $(h'_{ij}, r_i, t'_{ij})\ (j = 1, \dots, K)$.
+Because KG training sets contain only positive examples, minimizing positive distances alone would collapse all embeddings to a single point. KGE training therefore relies on negative sampling: for each positive example $(h_i, r_i, t_i)$, either the head or tail entity is replaced by another entity $e' \in \mathcal{E}$ to generate $K$ artificial negative examples $(h'_{ij}, r_i, t'_{ij})\ (j = 1, \dots, K)$.
 
-Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with \textbf{known true triples} in the training set; rejecting such collisions and redrawing replacements (\textbf{retries}) avoids penalizing true facts. Second, the \textbf{head/tail replacement policy} governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between \textbf{sampling with replacement} (allowing duplicate negatives within the same positive example) and \textbf{within-row deduplication} (enforcing $K$ distinct negatives per positive example).
+Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with known true triples in the training set; rejecting such collisions and redrawing replacements (retries) avoids penalizing true facts. Second, the head/tail replacement policy governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between sampling with replacement (allowing duplicate negatives within the same positive example) and within-row deduplication (enforcing $K$ distinct negatives per positive example).
 
-To focus updates on informative hard negatives, \textbf{self-adversarial negative sampling}~\cite{Sun2019} weights each negative example by its current model score. Letting $z_i^+ = z(h_i, r_i, t_i)$ and $z_{ij}^- = z(h'_{ij}, r_i, t'_{ij})$, the self-adversarial weight $w_{ij}$ with temperature $\alpha > 0$ is computed via a softmax over the $K$ negatives of positive example $i$:
+To focus updates on informative hard negatives, self-adversarial negative sampling~\cite{Sun2019} weights each negative example by its current model score. Letting $z_i^+ = z(h_i, r_i, t_i)$ and $z_{ij}^- = z(h'_{ij}, r_i, t'_{ij})$, the self-adversarial weight $w_{ij}$ with temperature $\alpha > 0$ is computed via a softmax over the $K$ negatives of positive example $i$:
 \begin{equation}
   w_{ij} = \frac{\exp(-\alpha z_{ij}^-)}{\sum_{m=1}^{K}\exp(-\alpha z_{im}^-)}
          = \operatorname{softmax}_{j}(-\alpha z_{ij}^-).
@@ -118,16 +118,16 @@ Prior work related to this thesis spans two complementary lines: improving negat
 \subsection{Negative Sampling Strategies}
 \label{subsec:rw_sampling}
 
-Sun et al.\ introduced \textbf{RotatE}~\cite{Sun2019} alongside self-adversarial negative weighting (Eq.~(\ref{eq:adv_weight})). Notably, the official RotatE implementation already generates single-direction negative rows (all head or all tail per positive example), filters known true training triples, and allows duplicates. Therefore, \textbf{neither single-direction negative rows nor self-adversarial weighting is claimed as a novel algorithm invented by this thesis}. Rather, RotatE's official code generates alternating head/tail mini-batches on the CPU (NumPy), whereas our work focuses on GPU-parallel tensor execution in $\mu$KG, per-positive random direction selection, controlled ablation explaining why naive GPU rule changes degrade accuracy, and layered accuracy--efficiency evaluation.
+Sun et al.\ introduced RotatE~\cite{Sun2019} alongside self-adversarial negative weighting (Eq.~(\ref{eq:adv_weight})). Notably, the official RotatE implementation already generates single-direction negative rows (all head or all tail per positive example), filters known true training triples, and allows duplicates. Therefore, neither single-direction negative rows nor self-adversarial weighting is claimed as a novel algorithm invented by this thesis. Rather, RotatE's official code generates alternating head/tail mini-batches on the CPU (NumPy), whereas our work focuses on GPU-parallel tensor execution in $\mu$KG, per-positive random direction selection, controlled ablation explaining why naive GPU rule changes degrade accuracy, and layered accuracy--efficiency evaluation.
 
-A distinct algorithmic direction modifies the candidate proposal distribution itself. For example, \textbf{NSCaching}~\cite{Zhang2019} maintains head and tail candidate caches updated according to model scores to sample harder negatives efficiently. Our study does not replace uniform proposal with cached sampling; instead, it investigates GPU parallelization and direction organization under uniform proposal and existing self-adversarial loss.
+A distinct algorithmic direction modifies the candidate proposal distribution itself. For example, NSCaching~\cite{Zhang2019} maintains head and tail candidate caches updated according to model scores to sample harder negatives efficiently. Our study does not replace uniform proposal with cached sampling; instead, it investigates GPU parallelization and direction organization under uniform proposal and existing self-adversarial loss.
 
 \subsection{KGE Training Acceleration and System Optimization}
 \label{subsec:rw_systems}
 
-Systems such as \textbf{PyTorch-BigGraph}~\cite{Lerer2019} and \textbf{DGL-KE}~\cite{Zheng2020} accelerate large-scale KGE training by partitioning mini-batches into groups that share negative entities, reducing data movement and enabling matrix-level scoring. However, DGL-KE performs negative sampling on the CPU, and group-wise sharing changes inter-example correlation relative to per-positive sampling.
+Systems such as PyTorch-BigGraph~\cite{Lerer2019} and DGL-KE~\cite{Zheng2020} accelerate large-scale KGE training by partitioning mini-batches into groups that share negative entities, reducing data movement and enabling matrix-level scoring. However, DGL-KE performs negative sampling on the CPU, and group-wise sharing changes inter-example correlation relative to per-positive sampling.
 
-\textbf{SMORE}~\cite{Ren2022} supports large-scale KGE and multi-hop query reasoning using batch-shared negatives and bidirectional rejection sampling (here ``bidirectional'' refers to forward/backward query traversal rather than mixing head and tail negatives within one positive row). \textbf{Marius}~\cite{Mohoney2021} and \textbf{MariusGNN}~\cite{Waleffe2023} optimize single-machine out-of-core training for massive graphs via partition caching, data ordering, and pipelining, jointly evaluating training time and MRR. While these systems establish important precedents for tensorized execution and joint efficiency--accuracy evaluation, they target distributed or out-of-core I/O bottlenecks.
+SMORE~\cite{Ren2022} supports large-scale KGE and multi-hop query reasoning using batch-shared negatives and bidirectional rejection sampling (here ``bidirectional'' refers to forward/backward query traversal rather than mixing head and tail negatives within one positive row). Marius~\cite{Mohoney2021} and MariusGNN~\cite{Waleffe2023} optimize single-machine out-of-core training for massive graphs via partition caching, data ordering, and pipelining, jointly evaluating training time and MRR. While these systems establish important precedents for tensorized execution and joint efficiency--accuracy evaluation, they target distributed or out-of-core I/O bottlenecks.
 
 Table~\ref{tab:related_work} summarizes how our work compares with representative prior efforts. Our contribution is scoped specifically to GPU-resident $\mu$KG training: isolating why GPU parallelization of negative sampling causes accuracy degradation, implementing a quality-preserving GPU tensor sampler, and decomposing efficiency gains across execution layers.
 
@@ -152,13 +152,13 @@ Table~\ref{tab:related_work} summarizes how our work compares with representativ
   \end{tabular}
 \end{table}
 
-\section{Conventional Method in $\mu$KG and Bottleneck Analysis}
+\section{Conventional Method in \texorpdfstring{$\mu$KG}{uKG} and Bottleneck Analysis}
 \label{sec:conventional_mukg}
 
-\subsection{Training Pipeline of $\mu$KG}
+\subsection{Training Pipeline of \texorpdfstring{$\mu$KG}{uKG}}
 \label{subsec:mukg_flow}
 
-Our target framework, \textbf{$\mu$KG}~\cite{Luo2022muKG}, is an open-source library supporting multiple KGE models and link prediction tasks. Figure~\ref{fig:mukg_flow} illustrates one mini-batch training step in $\mu$KG's existing CPU negative-sampling implementation (hereafter the \textbf{conventional method}).
+Our target framework, $\mu$KG~\cite{Luo2022muKG}, is an open-source library supporting multiple KGE models and link prediction tasks. Figure~\ref{fig:mukg_flow} illustrates one mini-batch training step in $\mu$KG's existing CPU negative-sampling implementation (hereafter the conventional method).
 
 \begin{figure}[tb]
   \centering
@@ -171,7 +171,7 @@ Each step consists of five sequential stages:
 \begin{enumerate}[leftmargin=1.8em]
   \item Fetch a mini-batch of $B$ positive triples on the CPU.
   \item Generate $K$ negative examples per positive example on the CPU with collision filtering and retries.
-  \item Transfer positive and negative index tensors from host memory (CPU) to GPU memory (H2D transfer).
+  \item Transfer positive and negative index tensors from host memory (CPU) to device memory (GPU) (H2D transfer).
   \item Compute TransE scores (Eq.~(\ref{eq:transe})) and self-adversarial loss (Eq.~(\ref{eq:adv_loss})) in parallel on the GPU.
   \item Run backpropagation and update embeddings via Adam on the GPU.
 \end{enumerate}
@@ -216,10 +216,10 @@ Algorithm~\ref{alg:conventional} summarizes the exact negative sampling logic of
 
 Four implementation properties stand out in Algorithm~\ref{alg:conventional}:
 \begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Per-positive sequential loop (Line~2):} Positive examples in the mini-batch are processed one by one in Python.
-  \item \textbf{Direction redraw on every retry (Line~5):} Because $\mathrm{Bernoulli}(0.5)$ is called inside the retry loop, positive examples that collide and retry can end up with mixed head and tail negatives.
-  \item \textbf{Within-round sampling without replacement and set-difference filtering (Lines~6--11):} Each attempt draws $m$ distinct entities (\texttt{random.sample}) and filters collisions via a single set difference $C \setminus \mathcal{T}_{\mathrm{train}}$ (while concatenating results into a list across rounds without cross-round deduplication).
-  \item \textbf{Unfiltered final-round fallback (Lines~9--10):} If $K$ valid negatives have not been collected by round $T_{\max} - 1$, the final attempt appends candidates directly without filtering against $\mathcal{T}_{\mathrm{train}}$.
+  \item Per-positive sequential loop (Line~2): Positive examples in the mini-batch are processed one by one in Python.
+  \item Direction redraw on every retry (Line~5): Because $\mathrm{Bernoulli}(0.5)$ is called inside the retry loop, positive examples that collide and retry can end up with mixed head and tail negatives.
+  \item Within-round sampling without replacement and set-difference filtering (Lines~6--11): Each attempt draws $m$ distinct entities (\texttt{random.sample}) and filters collisions via a single set difference $C \setminus \mathcal{T}_{\mathrm{train}}$ (while concatenating results into a list across rounds without cross-round deduplication).
+  \item Unfiltered final-round fallback (Lines~9--10): If $K$ valid negatives have not been collected by round $T_{\max} - 1$, the final attempt appends candidates directly without filtering against $\mathcal{T}_{\mathrm{train}}$.
 \end{enumerate}
 
 \subsection{Computational Bottleneck and Structural Problems}
@@ -253,14 +253,14 @@ To quantify the bottleneck of the conventional method before introducing any GPU
   \label{fig:baseline_bottleneck}
 \end{figure}
 
-CPU negative sampling consumes \textbf{414.730\,ms (89.02\%)} of each 465.882\,ms full-batch step (and 88.11\% of the short batch). In contrast, host-to-device transfer accounts for only 1.791\,ms (0.38\%), and GPU forward, backward, and optimizer updates total 49.360\,ms (10.59\%). Without stage barriers, the conventional method averages \textbf{25.242\,s per epoch} across 12 seeds, confirming that CPU negative sampling is the dominant training bottleneck.
+CPU negative sampling consumes 414.730\,ms (89.02\%) of each 465.882\,ms full-batch step (and 88.11\% of the short batch). In contrast, host-to-device transfer accounts for only 1.791\,ms (0.38\%), and GPU forward, backward, and optimizer updates total 49.360\,ms (10.59\%). Without stage barriers, the conventional method averages 25.242\,s per epoch across 12 seeds, confirming that CPU negative sampling is the dominant training bottleneck.
 
 Beyond raw runtime, three structural issues motivate our redesign:
-\begin{itemize}[leftmargin=1.6em]
-  \item \textbf{Problem 1 (GPU unfriendliness of sequential variable retries):} Algorithm~\ref{alg:conventional} relies on per-positive Python loops, variable-length lists, and irregular retry counts, preventing direct translation into bulk GPU tensor operations.
-  \item \textbf{Problem 2 (Accuracy risk when altering sampling rules for GPU parallelization):} Altering the sampling rule for branch-free GPU parallelism (e.g., tail-only corruption or mixing head and tail negatives within each positive example) changes the training signal under self-adversarial weighting (Eq.~(\ref{eq:adv_weight})) and risks severe link prediction accuracy loss.
-  \item \textbf{Problem 3 (Unfiltered final-round fallback):} Omitting collision filtering on the last retry leaves a latent correctness risk of admitting known true triples as negative examples.
-\end{itemize}
+\begin{enumerate}[leftmargin=5.6em, label=Problem~\arabic*:]
+  \item (GPU unfriendliness of sequential variable retries) Algorithm~\ref{alg:conventional} relies on per-positive Python loops, variable-length lists, and irregular retry counts, preventing direct translation into bulk GPU tensor operations.
+  \item (Accuracy risk when altering sampling rules for GPU parallelization) Altering the sampling rule for branch-free GPU parallelism (e.g., tail-only corruption or mixing head and tail negatives within each positive example) changes the training signal under self-adversarial weighting (Eq.~(\ref{eq:adv_weight})) and risks severe link prediction accuracy loss.
+  \item (Unfiltered final-round fallback) Omitting collision filtering on the last retry leaves a latent correctness risk of admitting known true triples as negative examples.
+\end{enumerate}
 
 \section{Summary}
 \label{sec:ch2_summary}

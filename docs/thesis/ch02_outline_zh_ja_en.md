@@ -11,9 +11,9 @@
 ---
 
 ## 章标题
-- **JA**：第 2 章 基礎知識と関連研究
-- **EN**：Chapter 2: Background and Related Work
-- **ZH**：第 2 章 基础知识与相关研究
+- **JA**：第 2 章 知識グラフ埋め込み学習と負例サンプリング手法
+- **EN**：Chapter 2: Knowledge Graph Embedding Training and Negative Sampling Methods
+- **ZH**：第 2 章 知识图谱嵌入学习与负例采样方法
 
 ---
 

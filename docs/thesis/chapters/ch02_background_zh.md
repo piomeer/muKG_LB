@@ -1,4 +1,4 @@
-# 第 2 章 基础知识与相关研究（中文对照正文 v3）
+# 第 2 章 知识图谱嵌入学习与负例采样方法（中文对照正文 v4）
 
 > **对应正本**：[`../overleaf/chapters/ch02_ja.tex`](../overleaf/chapters/ch02_ja.tex)（日文正本，全角 `，．`）、[`../overleaf/chapters/ch02_en.tex`](../overleaf/chapters/ch02_en.tex)（英文对照）
 > **对应大纲**：[`../ch02_outline_zh_ja_en.md`](../ch02_outline_zh_ja_en.md)

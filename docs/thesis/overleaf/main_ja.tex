@@ -7,13 +7,14 @@
 \documentclass[a4paper,11pt,uplatex,dvipdfmx,openany]{jsreport}
 
 \usepackage{geometry}
-\geometry{top=25mm, bottom=25mm, left=25mm, right=25mm}
+\geometry{top=25mm, bottom=25mm, left=25mm, right=25mm, headheight=14pt}
 
 \usepackage[dvipdfmx]{graphicx}
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{booktabs}
 \usepackage{enumitem}
 \usepackage{cite}
+\usepackage{fancyhdr}
 \usepackage[dvipdfmx,hidelinks]{hyperref}
 \usepackage{pxjahyper}
 
@@ -30,6 +31,42 @@
 \renewcommand{\listfigurename}{図目次}
 \renewcommand{\listtablename}{表目次}
 \renewcommand{\bibname}{参考文献}
+
+% ヘッダ・フッタ設定（前輩論文準拠：左に章番号・章タイトル，右にページ番号，下に横線）
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{第\,\thechapter\,章\quad #1}{}}
+\fancyhead[L]{\small\leftmark}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% 概要・Abstract 用の左右広余白環境（前輩論文準拠）
+\newenvironment{thesisabstract}[1]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{chapter}{#1}
+  \vspace*{1.0cm}
+  \begin{center}
+    {\large\bfseries #1\par}
+  \end{center}
+  \vspace{0.8cm}
+  \begin{list}{}{%
+    \setlength{\leftmargin}{15mm}%
+    \setlength{\rightmargin}{15mm}%
+    \setlength{\listparindent}{1em}%
+    \setlength{\itemindent}{\listparindent}%
+    \setlength{\parsep}{0pt}%
+  }%
+  \item\relax
+}{%
+  \end{list}
+}
 
 \begin{document}
 
@@ -59,34 +96,25 @@
   \vspace{1.5cm}
 \end{titlepage}
 
-% ==================== 前付（要旨・Abstract・目次） ====================
+% ==================== 前付（概要・Abstract・目次） ====================
+\pagestyle{plain}
 \pagenumbering{roman}
 
-\chapter*{要旨}
-\addcontentsline{toc}{chapter}{要旨}
-
+\begin{thesisabstract}{概要}
 知識グラフ埋め込み（KGE）は，不完全な知識グラフ（KG）のリンク予測や，現代の AI システムにおける外部知識活用を支える中核技術である．しかし，多数の負例を用いる自己敵対的負例サンプリング（正例 1 件あたり $K=150$ 件）を用いた KGE 学習では，負例候補の生成・既知の正しいトリプルとの衝突除外・再試行に伴う計算負荷が極めて大きい．比較対象となる $\mu$KG の既存の CPU 実装（従来手法）では，FB15k-237 上の TransE 学習（バッチサイズ 5,000）において 1 フルバッチあたり 414.730\,ms（ステップ全体 465.882\,ms，1 エポック 25.242 秒）が負例生成に費やされており，学習全体の主要ボトルネックとなっている．
 
-負例サンプリングの GPU 並列化は学習時間を大幅に短縮しうる一方，速度優先の単純な並列設計は深刻なリンク予測精度の低下を招いた．初期の尾エンティティのみを置換する GPU 実装（\textbf{C1}）では頭エンティティの予測精度が大きく低下し，頭尾を均等配分して厳格フィルタを導入した頭尾混在型の実装（各正例に頭 75 件＋尾 75 件を混在）でも，1 エポック全体の学習を約 8.45 倍高速化した反面，テストデータに対する MRR が従来手法比 0.9226（約 \textbf{7.74\% 低下}）となり，同一規則の CPU 実装でも同様に低下した．そこで頭・尾エンティティの置換方針と重複排除を分離する要因分析実験（アブレーション実験，3 組のペアシード）を実施した結果，精度低下の主因は GPU 計算ではなく\textbf{同一正例内での頭・尾負例の混在}にあることを特定した．これに基づき，正例ごとに頭または尾の一方のみをランダムに選択し，同方向 150 件を重複許容・厳格除外で一括生成する単方向 GPU 並列手法（\textbf{M10}），および重複排除を加えた手法（\textbf{M11}）と 6 経路の比較評価枠組みを構築した．
+負例サンプリングの GPU 並列化は学習時間を大幅に短縮しうる一方，速度優先の単純な並列設計は深刻なリンク予測精度の低下を招いた．初期の尾エンティティのみを置換する GPU 実装（C1）では頭エンティティの予測精度が大きく低下し，頭尾を均等配分して厳格フィルタを導入した頭尾混在型の実装（各正例に頭 75 件＋尾 75 件を混在）でも，1 エポック全体の学習を約 8.45 倍高速化した反面，テストデータに対する MRR が従来手法比 0.9226（約 7.74\% 低下）となり，同一規則の CPU 実装でも同様に低下した．そこで頭・尾エンティティの置換方針と重複排除を分離する要因分析実験（アブレーション実験，3 組のペアシード）を実施した結果，精度低下の主因は GPU 計算ではなく同一正例内での頭・尾負例の混在にあることを特定した．これに基づき，正例ごとに頭または尾の一方のみをランダムに選択し，同方向 150 件を重複許容・厳格除外で一括生成する単方向 GPU 並列手法（M10），および重複排除を加えた手法（M11）と 6 経路の比較評価枠組みを構築した．
 
-FB15k-237 上の自己敵対的損失を用いる TransE 学習および単一 RTX 3070 環境で全 204 タスク（12 組のペアランダムシード）の評価実験を実施した結果，提案手法 \textbf{M10} は従来手法に対するテスト MRR ペア幾何平均比 \textbf{0.9987} を達成し，頭尾混在構成で見られた約 7.74\% の精度低下をほぼ完全に解消した（同一 GPU 経路上で混在構成から単方向へ切り替えるのみでテスト MRR が約 \textbf{+8.86\%} 改善）．速度面では，1 エポック全体の学習で従来手法比 \textbf{8.44 倍}（25.242 秒 $\rightarrow$ 2.992 秒），同一サンプリング規則下の GPU／CPU 比較で \textbf{3.55 倍}の高速化を実現し，フルバッチ負例生成を 414.730\,ms から 7.074\,ms へ圧縮した．一方，重複排除を加えた \textbf{M11} は 1 エポックあたり \textbf{+21.98\%} の時間増に対して明確な追加精度利得が認められず（M10 比テスト MRR 1.0016），\textbf{M10} が優れた実用トレードオフを示した．さらに，定期検証を含む総学習時間も \textbf{4.86 倍}（8.070 時間 $\rightarrow$ 1.659 時間）短縮され，負例サンプリング高速化後は固定頻度の検証処理（総学習時間の約 \textbf{46.2\%}）が次期ボトルネックとなることも明らかになった．学習済みモデルを用いた重み分布の分析では，頭尾混在行において件数が 50/50 でも頭負例が自己敵対的 softmax 重みの約 60\%--61\% を占有する現象が観測され，尾側予測の低下と整合する手掛かりを得た．以上の結果は，KGE の負例サンプリングの GPU 並列化において実行経路だけでなく頭・尾エンティティの置換方針の設計が不可欠であることを示している．
+FB15k-237 上の自己敵対的損失を用いる TransE 学習および単一 RTX 3070 環境で全 204 タスク（12 組のペアランダムシード）の評価実験を実施した結果，提案手法 M10 は従来手法に対するテスト MRR ペア幾何平均比 0.9987 を達成し，頭尾混在構成で見られた約 7.74\% の精度低下をほぼ完全に解消した（同一 GPU 経路上で混在構成から単方向へ切り替えるのみでテスト MRR が約 +8.86\% 改善）．速度面では，1 エポック全体の学習で従来手法比 8.44 倍（25.242 秒 $\rightarrow$ 2.992 秒），同一サンプリング規則下の GPU／CPU 比較で 3.55 倍の高速化を実現し，フルバッチ負例生成を 414.730\,ms から 7.074\,ms へ圧縮した．一方，重複排除を加えた M11 は 1 エポックあたり +21.98\% の時間増に対して明確な追加精度利得が認められず（M10 比テスト MRR 1.0016），M10 が優れた実用トレードオフを示した．さらに，定期検証を含む総学習時間も 4.86 倍（8.070 時間 $\rightarrow$ 1.659 時間）短縮され，負例サンプリング高速化後は固定頻度の検証処理（総学習時間の約 46.2\%）が次期ボトルネックとなることも明らかになった．学習済みモデルを用いた重み分布の分析では，頭尾混在行において件数が 50/50 でも頭負例が自己敵対的 softmax 重みの約 60\%--61\% を占有する現象が観測され，尾側予測の低下と整合する手掛かりを得た．以上の結果は，KGE の負例サンプリングの GPU 並列化において実行経路だけでなく頭・尾エンティティの置換方針の設計が不可欠であることを示している．
+\end{thesisabstract}
 
-\vspace{0.8em}
-\noindent\textbf{キーワード：} 知識グラフ埋め込み，負例サンプリング，GPU 並列化，置換方針，精度・効率トレードオフ
+\begin{thesisabstract}{Abstract}
+Knowledge Graph Embedding (KGE) is essential for completing incomplete Knowledge Graphs (KGs) and supporting external factual knowledge in modern AI systems. However, KGE training with self-adversarial negative sampling ($K = 150$ negative examples per positive example) incurs heavy overhead from candidate generation, collision filtering against known true triples, and retry loops. In the existing CPU implementation of $\mu$KG (the conventional method), TransE training on FB15k-237 (batch size 5,000) spends 414.730\,ms per full batch on negative-example generation out of 465.882\,ms total step time (25.242\,s/epoch), making negative sampling the dominant training bottleneck.
 
-\clearpage
+While GPU parallelization of negative sampling can markedly accelerate training, naive speed-first designs caused severe drops in link prediction accuracy: an initial tail-only GPU prototype (C1) degraded head-entity prediction, and a mixed-direction design (fixed 75 head + 75 tail negative examples per positive example with strict filtering) sped up per-epoch training by $\sim$8.45$\times$ while dropping test MRR to 0.9226 of the conventional method ($\sim$7.74\% loss)---a drop replicated on the rule-matched CPU implementation. Through an ablation study (3 paired seeds) decoupling head/tail replacement policy from within-row deduplication, we identify mixed head/tail negative examples within the same positive example---not GPU execution---as the primary cause of accuracy loss. We then design a single-direction GPU-parallel method (M10, randomly selecting head or tail per positive example to generate 150 same-direction negative examples in parallel with duplicates allowed and strict filtering), its deduplicated counterpart (M11), and a six-path comparative evaluation framework.
 
-\chapter*{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}
-
-Knowledge Graph Embedding (KGE) is essential for completing incomplete Knowledge Graphs (KGs) and supporting external factual knowledge in modern AI systems. However, KGE training with self-adversarial negative sampling ($K = 150$ negative examples per positive example) incurs heavy overhead from candidate generation, collision filtering against known true triples, and retry loops. In the existing CPU implementation of $\mu$KG (the \textbf{conventional method}), TransE training on FB15k-237 (batch size 5,000) spends 414.730\,ms per full batch on negative-example generation out of 465.882\,ms total step time (25.242\,s/epoch), making negative sampling the dominant training bottleneck.
-
-While GPU parallelization of negative sampling can markedly accelerate training, naive speed-first designs caused severe drops in link prediction accuracy: an initial tail-only GPU prototype (\textbf{C1}) degraded head-entity prediction, and a mixed-direction design (fixed 75 head + 75 tail negative examples per positive example with strict filtering) sped up per-epoch training by $\sim$8.45$\times$ while dropping test MRR to 0.9226 of the conventional method ($\sim$\textbf{7.74\%} loss)---a drop replicated on the rule-matched CPU implementation. Through an ablation study (3 paired seeds) decoupling head/tail replacement policy from within-row deduplication, we identify mixed head/tail negative examples within the same positive example---not GPU execution---as the primary cause of accuracy loss. We then design a single-direction GPU-parallel method (\textbf{M10}, randomly selecting head or tail per positive example to generate 150 same-direction negative examples in parallel with duplicates allowed and strict filtering), its deduplicated counterpart (\textbf{M11}), and a six-path comparative evaluation framework.
-
-Across 204 independent evaluation jobs (12 paired random seeds) for TransE with self-adversarial loss on FB15k-237 and a single RTX 3070, \textbf{M10} attains a paired test MRR geometric mean ratio of \textbf{0.9987} relative to the conventional method, effectively eliminating the $\sim$7.74\% degradation, while switching from mixed to single-direction rows on the identical GPU path improves test MRR by $\sim$\textbf{+8.86\%} (1.0886). In efficiency, \textbf{M10} achieves \textbf{8.44$\times$} per-epoch speedup over the conventional method (25.242\,s $\rightarrow$ 2.992\,s) and \textbf{3.55$\times$} matched-rule GPU-over-CPU execution speedup, compressing full-batch sampling from 414.730\,ms to 7.074\,ms. Enforcing within-row deduplication (\textbf{M11}) adds \textbf{+21.98\%} epoch runtime without establishing clear additional accuracy gain (test MRR ratio 1.0016 over M10), confirming \textbf{M10} as the stronger practical trade-off. Total training time including periodic validation also drops \textbf{4.86$\times$} (8.070\,h $\rightarrow$ 1.659\,h), revealing fixed-frequency validation ($\sim$\textbf{46.2\%} of M10 total training time) as the next system bottleneck. Weight-distribution analysis on trained models further shows that head negative examples in mixed rows absorb $\sim$60\%--61\% of self-adversarial softmax weight despite equal 50/50 counts, providing a clue consistent with the observed tail-prediction drop. Overall, these findings demonstrate that the head/tail replacement policy is as critical as execution hardware when parallelizing KGE negative sampling on GPUs.
-
-\vspace{0.8em}
-\noindent\textbf{Keywords:} Knowledge Graph Embedding, Negative Sampling, GPU Parallelization, Replacement Policy, Accuracy--Efficiency Trade-off
+Across 204 independent evaluation jobs (12 paired random seeds) for TransE with self-adversarial loss on FB15k-237 and a single RTX 3070, M10 attains a paired test MRR geometric mean ratio of 0.9987 relative to the conventional method, effectively eliminating the $\sim$7.74\% degradation, while switching from mixed to single-direction rows on the identical GPU path improves test MRR by $\sim$+8.86\% (1.0886). In efficiency, M10 achieves 8.44$\times$ per-epoch speedup over the conventional method (25.242\,s $\rightarrow$ 2.992\,s) and 3.55$\times$ matched-rule GPU-over-CPU execution speedup, compressing full-batch sampling from 414.730\,ms to 7.074\,ms. Enforcing within-row deduplication (M11) adds +21.98\% epoch runtime without establishing clear additional accuracy gain (test MRR ratio 1.0016 over M10), confirming M10 as the stronger practical trade-off. Total training time including periodic validation also drops 4.86$\times$ (8.070\,h $\rightarrow$ 1.659\,h), revealing fixed-frequency validation ($\sim$46.2\% of M10 total training time) as the next system bottleneck. Weight-distribution analysis on trained models further shows that head negative examples in mixed rows absorb $\sim$60\%--61\% of self-adversarial softmax weight despite equal 50/50 counts, providing a clue consistent with the observed tail-prediction drop. Overall, these findings demonstrate that the head/tail replacement policy is as critical as execution hardware when parallelizing KGE negative sampling on GPUs.
+\end{thesisabstract}
 
 \clearpage
 \tableofcontents
@@ -97,6 +125,7 @@ Across 204 independent evaluation jobs (12 paired random seeds) for TransE with 
 \clearpage
 
 % ==================== 本文（Main Chapters） ====================
+\pagestyle{fancy}
 \pagenumbering{arabic}
 
 \input{chapters/ch01_ja}
@@ -108,6 +137,7 @@ Across 204 independent evaluation jobs (12 paired random seeds) for TransE with 
 
 % ==================== 参考文献（Bibliography） ====================
 \clearpage
+\markboth{参考文献}{}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
