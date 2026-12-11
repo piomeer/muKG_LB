@@ -1,7 +1,7 @@
 \chapter{Introduction}
 \label{ch:introduction}
 
-\section{Background}
+\section{Background of This Thesis}
 \label{sec:background}
 
 A Knowledge Graph (KG) is a structured knowledge base that represents real-world objects (entities) and their relationships as a collection of triples $(h, r, t)$ consisting of a head entity, a relation, and a tail entity~\cite{Ji2021}. KGs have long supported diverse AI applications, including search engines, recommender systems, question answering, and life sciences. Even as generative AI has become widespread, KGs continue to play an essential role as a knowledge foundation that can supply and manage verifiable and updatable factual knowledge externally to generative AI models~\cite{Pan2024}.
@@ -12,34 +12,28 @@ Because real-world knowledge continuously evolves and KGs keep growing, KGE mode
 
 In $\mu$KG~\cite{Luo2022muKG}, the KGE framework targeted in this thesis, model computation executes on the GPU, whereas negative-candidate generation, collision checks against positive examples in the training data, and retry processing are executed sequentially on the CPU. As analyzed in Chapter~2, this existing CPU negative sampling pipeline (hereafter referred to as the conventional method) accounts for the majority of per-epoch training time and constitutes the primary bottleneck.
 
-\section{Problem Statement}
-\label{sec:problem}
-
 The most direct approach to eliminating the CPU negative-sampling bottleneck is to migrate candidate generation, collision checks, and retry processing onto the GPU using parallel tensor operations (batch parallel computation over matrices and multi-dimensional arrays), achieving GPU parallelization. However, in the conventional CPU implementation, positive examples are processed one by one, candidates for each positive example are checked in bulk for collisions, and only the colliding shortfall is retried individually; thus, retry counts and control branches differ across positive examples, making it difficult to parallelize efficiently on a GPU as-is. Consequently, when attempting to naively parallelize negative sampling on a GPU, designs that prioritize implementation simplicity by altering sampling rules from the conventional method are easily conceived---such as fixing the replacement target solely to tail entities to facilitate parallel execution, or generating equal numbers of mixed head and tail negative examples per positive example to avoid branching while keeping head and tail counts balanced.
 
 Yet negative sampling is not a mere training-data preparation step; it is a core algorithmic component that directly shapes the distribution of negative examples used by the KGE model and its parameter updates. Therefore, if the head/tail replacement policy or collision-filtering rules change in pursuit of GPU parallelization, link prediction accuracy may degrade substantially even as training speed increases. Thus, the challenge addressed by this thesis is not merely porting negative sampling to the GPU for faster computation, but clarifying how altering sampling rules during GPU parallelization affects link prediction accuracy and establishing a negative sampling method that achieves both high training efficiency and high link prediction accuracy.
 
-\section{Research Objective and Research Questions}
+\section{Objective of This Thesis}
 \label{sec:objectives}
 
 The objective of this thesis is to design and implement a GPU-parallel negative sampling method for KGE training in $\mu$KG that significantly accelerates training while maintaining link prediction accuracy comparable to the conventional method. To achieve this objective, this thesis addresses two research questions:
 
 \begin{enumerate}[leftmargin=5.6em, label=Question~\arabic*:]
   \item (Clarifying the impact of altering sampling rules under GPU parallelization on accuracy) Clarify how link prediction accuracy changes when sampling rules are altered during GPU parallelization of $\mu$KG negative sampling, and determine through matched-rule CPU/GPU comparisons and ablation experiments whether the primary factor lies in GPU execution itself or in the head/tail replacement policy.
-  \item (Designing and implementing an accuracy-preserving and fast GPU negative sampling method) Based on the analysis of Question~1, design and implement a GPU-parallel negative sampling method that substantially reduces training time while maintaining link prediction accuracy comparable to the conventional method, and evaluate it quantitatively in terms of link prediction accuracy as well as per-epoch training time and total training time. The main approaches and features of the proposed method are as follows:
-  \begin{enumerate}[leftmargin=2.2em, label=(\arabic*), topsep=2pt, itemsep=1pt, parsep=0pt]
-    \item End-to-end GPU-parallel tensorization: Reconstructs all sequential CPU processing in the negative sampling pipeline as batch parallel operations on the GPU, eliminating the computational bottleneck.
-    \item Unification of replacement direction per positive example: Unlike the conventional method, which may re-draw the replacement direction on each retry, selects either head or tail once per positive example and generates all negative examples (including retries) in the same direction in bulk.
-    \item Strict collision filtering over all positive examples and parallel retries: Unlike the conventional method, which omits collision filtering on the final attempt, checks all positive examples in the training data in bulk on the GPU and retries only colliding candidates in parallel.
-  \end{enumerate}
+  \item (Designing and implementing an accuracy-preserving and fast GPU negative sampling method) Based on the analysis of Question~1, design and implement a GPU-parallel negative sampling method that substantially reduces training time while maintaining link prediction accuracy comparable to the conventional method, and evaluate it quantitatively in terms of link prediction accuracy as well as per-epoch training time and total training time.
 \end{enumerate}
 
-\section{Thesis Organization}
+The method proposed in this thesis aims to eliminate the computational bottleneck by reconstructing the entire negative sampling pipeline---previously executed sequentially on the CPU---as parallel tensor operations on the GPU. Specifically, it integrates a mechanism that unifies the head/tail replacement direction per positive example for bulk generation with strict collision checking against all positive examples in the training data and parallel retries solely for colliding candidates on the GPU, thereby achieving both preserved link prediction accuracy and accelerated training (design details and specific differences from the conventional method are described in Chapter~3).
+
+\section{Organization of This Thesis}
 \label{sec:organization}
 
 The remainder of this thesis is organized as follows.
 
-Chapter~1 presents the research background, problem statement, research objective and questions, and thesis organization.
+Chapter~1 presents the background, objective, and organization of this thesis.
 
 Chapter~2 covers Knowledge Graph Embedding training and negative sampling methods: it defines knowledge graphs, link prediction and evaluation metrics, TransE, and self-adversarial negative sampling, positions this work relative to related studies, and analyzes the computational bottleneck in the conventional $\mu$KG method.
 
