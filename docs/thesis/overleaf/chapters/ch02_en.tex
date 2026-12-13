@@ -217,7 +217,7 @@ Algorithm~\ref{alg:conventional} summarizes the exact negative sampling logic of
 Four implementation properties stand out in Algorithm~\ref{alg:conventional}:
 \begin{enumerate}[leftmargin=1.8em]
   \item Per-positive sequential loop (Line~2): Positive examples in the mini-batch are processed one by one in Python.
-  \item Direction redraw on every retry (Line~5): Because $\mathrm{Bernoulli}(0.5)$ is called inside the retry loop, positive examples that collide and retry can end up with mixed head and tail negatives.
+  \item Per-attempt direction selection and redraw (Line~5): Because the initial attempt ($i=0$) selects either the head or tail side with probability $0.5$, all $K$ negative examples for a positive example are generated on the same side whenever no retry occurs. Conversely, when collisions trigger retries, $\mathrm{Bernoulli}(0.5)$ is drawn again at the start of each attempt, so positive examples that undergo retries can end up with mixed head and tail negatives.
   \item Within-round sampling without replacement and set-difference filtering (Lines~6--11): Each attempt draws $m$ distinct entities (\texttt{random.sample}) and filters collisions via a single set difference $C \setminus \mathcal{T}_{\mathrm{train}}$ (while concatenating results into a list across rounds without cross-round deduplication).
   \item Unfiltered final-round fallback (Lines~9--10): If $K$ valid negatives have not been collected by round $T_{\max} - 1$, the final attempt appends candidates directly without filtering against $\mathcal{T}_{\mathrm{train}}$.
 \end{enumerate}
@@ -258,8 +258,8 @@ CPU negative sampling consumes 414.730\,ms (89.02\%) of each 465.882\,ms full-ba
 Beyond raw runtime, three structural issues motivate our redesign:
 \begin{enumerate}[leftmargin=5.6em, label=Problem~\arabic*:]
   \item (GPU unfriendliness of sequential variable retries) Algorithm~\ref{alg:conventional} relies on per-positive Python loops, variable-length lists, and irregular retry counts, preventing direct translation into bulk GPU tensor operations.
-  \item (Accuracy risk when altering sampling rules for GPU parallelization) Altering the sampling rule for branch-free GPU parallelism (e.g., tail-only corruption or mixing head and tail negatives within each positive example) changes the training signal under self-adversarial weighting (Eq.~(\ref{eq:adv_weight})) and risks severe link prediction accuracy loss.
-  \item (Unfiltered final-round fallback) Omitting collision filtering on the last retry leaves a latent correctness risk of admitting known true triples as negative examples.
+  \item (Accuracy risk when altering sampling rules for GPU parallelization) Redesigning the processing procedure for GPU parallelization to avoid Problem~1 can alter sampling rules---such as the head/tail replacement policy or collision filtering---relative to the conventional method. Changing these rules alters the properties of the negative examples used for training, including the self-adversarial weights in Eq.~(\ref{eq:adv_weight}), and risks degrading link prediction accuracy.
+  \item (Latent risk from unfiltered final-round fallback) The conventional method is specified to omit collision filtering on the final attempt when the maximum retry count $T_{\max}$ is reached, leaving a latent implementation risk of admitting known true triples as negative examples in dense knowledge graphs or under small $T_{\max}$.
 \end{enumerate}
 
 \section{Summary}
