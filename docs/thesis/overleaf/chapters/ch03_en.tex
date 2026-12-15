@@ -1,0 +1,254 @@
+\chapter[Factor Analysis of Sampling Rules and Proposed GPU-Parallel Negative Sampling]{Factor Analysis of Sampling Rules and\\Proposed GPU-Parallel Negative Sampling}
+\label{ch:method}
+
+\section{Preface}
+\label{sec:ch3_preface}
+
+Chapter~\ref{ch:background} showed that CPU-side negative sampling in the conventional method of $\mu$KG accounts for approximately 89.0\% of a single training step and identified three structural issues (Issues~1--3) for GPU parallelization. To address these issues, as formulated in Section~\ref{sec:objectives}, we must first clarify whether link prediction accuracy is affected by changing the execution environment or by altering specific elements of the sampling rules when migrating to a GPU (Research Question~1), and then design and implement a GPU-parallel negative sampling method that preserves conventional accuracy while accelerating training (Research Question~2).
+
+This chapter presents the causal analysis, method design, and verification required to answer both questions. Section~\ref{sec:preliminary_exp} separates execution-environment effects from sampling-rule effects through a preliminary experiment running an identical rule on both CPU and GPU. Section~\ref{sec:factorial_ablation} conducts a $2 \times 2$ factorial ablation experiment to decouple head/tail replacement policy from within-positive deduplication. Section~\ref{sec:proposed_method} details the design and GPU implementation of the proposed method (single-side, duplicates-allowed GPU-parallel negative sampling) together with its deduplicated comparative variant. Section~\ref{sec:spec_diff_kernel} clarifies three specification differences from the conventional method with empirical observations and verifies actual GPU kernel execution. Finally, Section~\ref{sec:ch3_summary} summarizes the chapter.
+
+\section{Preliminary Experiment: Separating Execution Environment and Sampling Rule Effects}
+\label{sec:preliminary_exp}
+
+\subsection{Experimental Design and Statistical Protocol}
+\label{subsec:prelim_design}
+
+When redesigning the conventional method (Algorithm~\ref{alg:conventional}) for parallel execution on a GPU, not only does the execution environment change from CPU to GPU, but sampling rules such as entity-replacement policy, replacement vs.\ non-replacement sampling, and retry/filtering behavior may also change simultaneously. To separate hardware migration from rule modification, we constructed a preliminary rule that generates an equal number of head-corrupted and tail-corrupted negative examples for every positive example (75 head and 75 tail examples out of $K = 150$, hereafter the mixed rule). Because the mixed rule assigns fixed counts to both sides without per-positive branching, it can be implemented identically in probability distribution and filtering behavior using tensor operations on both CPU and GPU. Note that the preliminary experiment in this chapter (3 seeds for accuracy, 5 seeds for runtime) and the factorial experiment in Section~\ref{sec:factorial_ablation} (3 seeds) use random seeds completely disjoint from the formal evaluation in Chapter~\ref{ch:evaluation} (12 independent seeds), and their results are never pooled.
+
+Under the shared standard setting of FB15k-237 (272,115 training, 17,535 validation, and 20,466 test triples; $|\mathcal{E}| = 14{,}541$ entities and $|\mathcal{R}| = 237$ relations)~\cite{Toutanova2015}, TransE (250 dimensions, L1 distance), self-adversarial loss (Eq.~(\ref{eq:adv_loss})), batch size $B = 5{,}000$, $K = 150$ negative examples, and a single RTX~3070, we compared three groups:
+\begin{enumerate}[leftmargin=1.8em]
+  \item Conventional (CPU): Generates negative examples on the CPU following Algorithm~\ref{alg:conventional} and transfers them to the GPU for model training.
+  \item Mixed-Rule (CPU): Samples 75 head and 75 tail candidates with replacement per positive example on the CPU, strictly rejects known true triples in the training set for up to 64 rounds (raising an error on exhaustion), and transfers them to the GPU.
+  \item Mixed-Rule (GPU): Executes the mathematically identical mixed-rule tensor sampling directly on the GPU.
+\end{enumerate}
+In all three groups, model computation (forward pass, backward pass, and parameter updates) ran on the GPU, and within each paired seed the initial parameters and positive mini-batch order were identical. Training ran for a fixed budget of 1,000 epochs with full validation every 10 epochs; the checkpoint achieving the highest overall validation MRR was selected and evaluated once on the test split.
+
+To quantify relative accuracy and speedup across paired random seeds $s = 1, \dots, n$, let $r_s$ denote the within-seed ratio of a target metric (test MRR or per-epoch runtime). On the log-ratio scale $x_s = \ln r_s$, we report the paired geometric mean ratio $\exp(\bar{x})$ and two-sided 95\% $t$-confidence interval (with $n - 1$ degrees of freedom) as
+\begin{equation}
+  \text{Paired Geometric Mean Ratio} = \exp(\bar{x}), \qquad
+  \text{95\% CI} = \exp\!\left(\bar{x} \pm t_{0.975,\,n-1}\frac{s_x}{\sqrt{n}}\right),
+  \label{eq:geom_ci}
+\end{equation}
+where $\bar{x}$ and $s_x$ are the sample mean and sample standard deviation of $\{x_s\}_{s=1}^n$.
+
+\subsection{Preliminary Results and Cause Isolation}
+\label{subsec:prelim_results}
+
+Table~\ref{tab:prelim_results} summarizes the 3-seed test accuracy, 5-seed per-epoch runtime, and paired geometric mean ratios from Eq.~(\ref{eq:geom_ci}), and Figure~\ref{fig:prelim_mrr} illustrates the test MRR breakdown by query side alongside the paired ratio intervals.
+
+\begin{table}[tb]
+  \centering
+  \caption{Preliminary experiment test accuracy (3-seed mean), per-epoch runtime (5-seed mean), and paired geometric mean ratios.}
+  \label{tab:prelim_results}
+  \small
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Method & Overall MRR & Head MRR & Tail MRR & Hits@10 & Epoch Time [s] \\
+    \midrule
+    Conventional (CPU) & 0.319112 & 0.226376 & 0.411848 & 0.515782 & 25.448 \\
+    Mixed-Rule (CPU) & 0.293446 & 0.214451 & 0.372442 & 0.501531 & 10.515 \\
+    Mixed-Rule (GPU) & 0.294422 & 0.215505 & 0.373339 & 0.502948 & 3.010 \\
+    \midrule
+    \multicolumn{3}{@{}l}{Paired Comparison} & \multicolumn{2}{r}{Geom.\ Mean Ratio} & Two-Sided 95\% CI \\
+    \midrule
+    \multicolumn{3}{@{}l}{Test MRR: Mixed-Rule (GPU) / Conventional (CPU)} & \multicolumn{2}{r}{0.9226} & $[0.9097,\ 0.9358]$ \\
+    \multicolumn{3}{@{}l}{Test MRR: Mixed-Rule (CPU) / Conventional (CPU)} & \multicolumn{2}{r}{0.9196} & $[0.9047,\ 0.9346]$ \\
+    \multicolumn{3}{@{}l}{Test MRR: Mixed-Rule (GPU) / Mixed-Rule (CPU)} & \multicolumn{2}{r}{1.0033} & $[0.9943,\ 1.0124]$ \\
+    \multicolumn{3}{@{}l}{Epoch Speedup: Conventional (CPU) / Mixed-Rule (GPU)} & \multicolumn{2}{r}{8.453} & $[8.279,\ 8.630]$ \\
+    \multicolumn{3}{@{}l}{Epoch Speedup: Mixed-Rule (CPU) / Mixed-Rule (GPU)} & \multicolumn{2}{r}{3.493} & $[3.456,\ 3.530]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3_1_preliminary_mrr_en.png}
+  \caption{Preliminary test MRR comparison. (a) 3-seed mean test MRR across overall, head, and tail queries. (b) Paired geometric mean ratios and two-sided 95\% confidence intervals (red dotted line: 0.95 reference; gray dashed line: 1.00).}
+  \label{fig:prelim_mrr}
+\end{figure}
+
+Two findings stand out in Table~\ref{tab:prelim_results} and Figure~\ref{fig:prelim_mrr}. First, although Mixed-Rule (GPU) achieved an $\sim$8.45$\times$ per-epoch speedup over Conventional (CPU), overall test MRR dropped from 0.319112 to 0.294422, yielding a paired ratio of 0.9226 ($\sim$7.74\% relative degradation), with tail prediction suffering a larger drop (ratio 0.9065) than head prediction (0.9519). Second, Mixed-Rule (CPU) exhibited virtually the same degradation (ratio 0.9196), and the rule-matched GPU/CPU ratio was 1.0033 with its 95\% confidence interval straddling 1.00.
+
+These observations establish that the accuracy degradation is not caused by GPU computation or parallel random number generation, but rather by the sampling rules that changed when moving from the conventional method to the mixed rule. Because replacement policy (mixed 75+75), sampling with replacement, and retry/filtering details all changed simultaneously, a controlled factorial experiment is needed to isolate the decisive rule factor.
+
+\section{Factorial Analysis: Decoupling Replacement Policy and Deduplication}
+\label{sec:factorial_ablation}
+
+\subsection{2×2 Factorial Design}
+\label{subsec:factorial_design}
+
+To isolate the individual effects of the rule changes observed in the preliminary experiment, we conducted a $2 \times 2$ factorial ablation experiment using a unified GPU tensor sampler with strict training-triple and original-positive filtering (up to 64 retry rounds) while varying two design factors orthogonally:
+\begin{enumerate}[leftmargin=1.8em]
+  \item Factor~1 (Head/Tail Replacement Policy): ``Mixed'' (75 head and 75 tail negative examples per positive example) versus ``Single-Side'' (selecting either head or tail with probability 0.5 per positive example and generating all $K = 150$ negative examples on that chosen side).
+  \item Factor~2 (Within-Positive Duplication): ``Duplicates Allowed'' (sampling with replacement) versus ``Deduplicated'' (enforcing 150 distinct negative candidates within each positive example).
+\end{enumerate}
+Crossing these two factors yields four groups: Mixed-Dup, Mixed-Uniq, Single-Dup, and Single-Uniq. Using three independent random seeds disjoint from both the preliminary experiment and Chapter~\ref{ch:evaluation}, we trained each group for 1,000 epochs and evaluated solely on the best overall validation MRR so that the test split remained untouched.
+
+Let $m_{00,s}$, $m_{01,s}$, $m_{10,s}$, and $m_{11,s}$ denote the best validation MRR of Mixed-Dup, Mixed-Uniq, Single-Dup, and Single-Uniq, respectively, for seed $s$. On the log-ratio scale, the main effect of replacement policy $E_{\mathrm{dir},s}$, the main effect of deduplication $E_{\mathrm{uniq},s}$, and their interaction $E_{\mathrm{int},s}$ are defined in Eq.~(\ref{eq:factorial_effects}) and summarized via Eq.~(\ref{eq:geom_ci}):
+\begin{equation}
+  \begin{aligned}
+    E_{\mathrm{dir},s}  &= \exp\!\left(\frac{(\ln m_{10,s} - \ln m_{00,s}) + (\ln m_{11,s} - \ln m_{01,s})}{2}\right), \\
+    E_{\mathrm{uniq},s} &= \exp\!\left(\frac{(\ln m_{01,s} - \ln m_{00,s}) + (\ln m_{11,s} - \ln m_{10,s})}{2}\right), \\
+    E_{\mathrm{int},s}  &= \exp\!\left((\ln m_{11,s} - \ln m_{01,s}) - (\ln m_{10,s} - \ln m_{00,s})\right).
+  \end{aligned}
+  \label{eq:factorial_effects}
+\end{equation}
+
+\subsection{Factorial Results and Selection of the Proposed Method}
+\label{subsec:factorial_results}
+
+Table~\ref{tab:factorial_results} reports the 3-seed mean best validation MRR, training-phase runtime, and paired factor effects, and Figure~\ref{fig:factorial_ablation} visualizes the group validation MRRs and effect confidence intervals.
+
+\begin{table}[tb]
+  \centering
+  \caption{Best validation MRR (3-seed mean), training hours, and log-ratio effects in the $2 \times 2$ factorial ablation.}
+  \label{tab:factorial_results}
+  \small
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Replacement Policy & Duplication & Overall MRR & Head MRR & Tail MRR & Train Time [h] \\
+    \midrule
+    Mixed (75H + 75T) & Allowed & 0.265991 & 0.178872 & 0.353111 & 0.833 \\
+    Mixed (75H + 75T) & Deduplicated & 0.266499 & 0.179058 & 0.353939 & 1.011 \\
+    Single-Side (150) & Allowed & 0.290606 & 0.191874 & 0.389339 & 0.831 \\
+    Single-Side (150) & Deduplicated & 0.290712 & 0.191938 & 0.389485 & 1.011 \\
+    \midrule
+    \multicolumn{3}{@{}l}{Factor Effect / Paired Comparison} & \multicolumn{2}{r}{Geom.\ Mean Ratio} & Two-Sided 95\% CI \\
+    \midrule
+    \multicolumn{3}{@{}l}{Main effect of policy $E_{\mathrm{dir}}$ (Single / Mixed)} & \multicolumn{2}{r}{1.0917} & $[1.0847,\ 1.0987]$ \\
+    \multicolumn{3}{@{}l}{Main effect of deduplication $E_{\mathrm{uniq}}$ (Uniq / Dup)} & \multicolumn{2}{r}{1.0011} & $[0.9969,\ 1.0054]$ \\
+    \multicolumn{3}{@{}l}{Interaction $E_{\mathrm{int}}$} & \multicolumn{2}{r}{0.9985} & $[0.9861,\ 1.0109]$ \\
+    \multicolumn{3}{@{}l}{Single-Dup / Mixed-Dup} & \multicolumn{2}{r}{1.0925} & $[1.0883,\ 1.0968]$ \\
+    \multicolumn{3}{@{}l}{Single-Uniq / Mixed-Uniq} & \multicolumn{2}{r}{1.0909} & $[1.0778,\ 1.1040]$ \\
+    \multicolumn{3}{@{}l}{Single-Uniq / Single-Dup} & \multicolumn{2}{r}{1.0004} & $[0.9955,\ 1.0052]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3_2_factorial_ablation_en.png}
+  \caption{Results of the $2 \times 2$ factorial ablation experiment. (a) 3-seed mean best validation MRR by query side. (b) Main effects and interaction on the log-ratio scale with two-sided 95\% confidence intervals.}
+  \label{fig:factorial_ablation}
+\end{figure}
+
+As shown in Table~\ref{tab:factorial_results} and Figure~\ref{fig:factorial_ablation}, the main effect of replacement policy $E_{\mathrm{dir}}$ is 1.0917 ($[1.0847,\ 1.0987]$), demonstrating a consistent 9.1\%--9.3\% improvement in validation MRR across all three seeds when switching from mixed to single-side generation. By contrast, both the deduplication main effect $E_{\mathrm{uniq}} = 1.0011$ ($[0.9969,\ 1.0054]$) and the interaction $E_{\mathrm{int}} = 0.9985$ ($[0.9861,\ 1.0109]$) have confidence intervals straddling 1.00, showing no clear accuracy benefit.
+
+The negligible effect of deduplication is readily explained by the ratio of $K$ to $|\mathcal{E}|$: when sampling $K = 150$ entities with replacement on one side from $|\mathcal{E}| = 14{,}541$ entities, the expected duplicate fraction within a positive example is approximately $(K - 1)/(2|\mathcal{E}|) \approx 0.512\%$ (matching our observed 0.518\% rate below), meaning fewer than one slot out of 150 is duplicated on average. Enforcing uniqueness increases training-phase runtime from 0.831\,h to 1.011\,h without a commensurate accuracy return.
+
+These results answer Research Question~1: accuracy degradation stems from mixing head and tail negative examples within the same positive example, not from GPU execution or allowing duplicates. Accordingly, we adopt Single-Dup (single-side, duplicates-allowed GPU-parallel sampling) as our primary proposed method, and retain Single-Uniq (deduplicated) as a comparative variant for quantitative trade-off evaluation in Chapter~\ref{ch:evaluation}.
+
+\section{Design and GPU-Parallel Implementation of the Proposed Method}
+\label{sec:proposed_method}
+
+\subsection{Design Principles and 64-Bit Integer Key Representation}
+\label{subsec:key_encoding}
+
+To eliminate the three issues identified in Section~\ref{sec:conventional_mukg}, the proposed method preserves per-positive single-side generation while executing candidate generation, collision filtering, and bounded retries as fixed-shape GPU tensor operations. A key requirement is fast parallel collision lookup against the training known-triple set $\mathcal{T}_{\mathrm{train}}$ without irregular CPU hash-set lookups.
+
+We encode each triple $(h, r, t) \in \{0,\dots,|\mathcal{E}|-1\} \times \{0,\dots,|\mathcal{R}|-1\} \times \{0,\dots,|\mathcal{E}|-1\}$ into a unique signed 64-bit integer (\texttt{int64}) key via the mixed-radix bijection
+\begin{equation}
+  \mathrm{key}(h, r, t) = (h \cdot |\mathcal{R}| + r) \cdot |\mathcal{E}| + t.
+  \label{eq:triple_key}
+\end{equation}
+Provided $|\mathcal{E}|^2 |\mathcal{R}| < 2^{63}$, Eq.~(\ref{eq:triple_key}) guarantees zero key collisions; for FB15k-237, $|\mathcal{E}|^2 |\mathcal{R}| \approx 5.01 \times 10^{10} \ll 9.22 \times 10^{18}$. At initialization, all triples in $\mathcal{T}_{\mathrm{train}}$ are encoded, deduplicated, sorted in ascending order into a 1D array $\mathbf{K}_{\mathrm{train}}$, and kept resident in GPU memory (only 272,115 keys, $\approx 2.18$\,MB). Two separate GPU random generators are maintained for direction selection and candidate entity generation to ensure reproducibility and factor independence.
+
+\subsection{Masked Bulk-Parallel Negative Sampling Algorithm}
+\label{subsec:masked_gpu_algo}
+
+Figure~\ref{fig:proposed_pipeline} illustrates the processing flow of the proposed method, and Algorithm~\ref{alg:proposed} specifies the exact procedure across four stages:
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3_3_proposed_gpu_pipeline_en.png}
+  \caption{Processing flow of the proposed GPU-parallel negative sampling method. After locking a single-side mask per positive example across the mini-batch, candidate generation, binary-search collision checking, and boolean-mask updates iterate on the GPU.}
+  \label{fig:proposed_pipeline}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item Per-Positive Single-Side Selection (Line~2 of Algorithm~\ref{alg:proposed}): For each positive example $i \in \{1,\dots,B\}$ in the mini-batch, head or tail replacement is chosen independently with probability 0.5 and broadcast to a $[B, K]$ direction mask $\mathbf{D}$. This mask remains fixed across all retry rounds so head and tail negatives never mix within a row.
+  \item Bulk Candidate Generation and Masked Overwrite (Lines~4--8): A boolean mask $\mathbf{P} \in \{\mathrm{true}, \mathrm{false}\}^{B \times K}$ tracks pending slots. In each round, a $[B, K]$ matrix of uniform entity IDs $\mathbf{C}$ is generated on the GPU, and conditional selection (\texttt{torch.where}) overwrites only slots where $\mathbf{P}$ is true. Keeping the tensor shape fixed at $[B, K, 3]$ avoids dynamic sparse indexing.
+  \item Parallel Binary Search for Strict Filtering (Lines~9--11): All entries of $\mathcal{N}$ are mapped to 64-bit keys $\mathbf{Q}$ via Eq.~(\ref{eq:triple_key}) and checked against the GPU-resident sorted array $\mathbf{K}_{\mathrm{train}}$ via parallel binary search (\texttt{torch.searchsorted}, $\mathcal{O}(\log |\mathcal{T}_{\mathrm{train}}|)$ per slot, with upper-bound clamping via \texttt{clamp\_max} and exact key equality). Candidates matching the original positive triple ($\mathbf{M}_{\mathrm{orig}}$) are also explicitly rejected.
+  \item Bounded Retries and Scalar Exit Check (Lines~12--15): The mask is updated to $\mathbf{P} \leftarrow \mathbf{M}_{\mathrm{hit}} \lor \mathbf{M}_{\mathrm{orig}}$, and loop termination is checked via a single scalar boolean (\texttt{pending.any()}). All array operations remain on the GPU, with only this single scalar checked on the host per round. If any slot remains pending after $T_{\max}^{\mathrm{GPU}} = 64$ rounds, an explicit error is raised rather than returning unfiltered candidates.
+\end{enumerate}
+
+\begin{table}[tb]
+  \centering
+  \refstepcounter{alg}\label{alg:proposed}
+  {\textbf{Algorithm~\thealg: Proposed GPU-Parallel Negative Sampling (Single-Side, Duplicates Allowed)}}\\[4pt]
+  \small
+  \begin{tabular}{@{}rl@{}}
+    \toprule
+    \multicolumn{2}{@{}l}{\textbf{Input:} Positive batch $\mathcal{B} \in \mathbb{Z}^{B \times 3}$ on GPU, $|\mathcal{E}|$, $|\mathcal{R}|$, GPU-resident sorted keys $\mathbf{K}_{\mathrm{train}}$, $K$, $T_{\max}^{\mathrm{GPU}}=64$}\\
+    \multicolumn{2}{@{}l}{\textbf{Output:} Negative-example tensor $\mathcal{N} \in \mathbb{Z}^{B \times K \times 3}$ on GPU}\\
+    \midrule
+    1: & $\mathcal{N} \leftarrow \mathrm{ExpandCopy}(\mathcal{B}, K)$ \quad $\triangleright$ Replicate to shape $[B, K, 3]$ \\
+    2: & $\mathbf{d} \sim \mathrm{Bernoulli}(0.5)^{B}$;\ $\mathbf{D} \leftarrow \mathrm{Expand}(\mathbf{d}, K)$ \quad $\triangleright$ Lock replacement side per positive \\
+    3: & $\mathbf{P} \leftarrow \mathbf{1}_{B \times K}^{\mathrm{bool}}$ \quad $\triangleright$ Boolean mask of pending slots \\
+    4: & \textbf{for} $r_{\mathrm{idx}} = 0, 1, \dots, T_{\max}^{\mathrm{GPU}} - 1$ \textbf{do} \\
+    5: & \quad $\mathbf{C} \sim \mathrm{UniformInt}(\{0,\dots,|\mathcal{E}|-1\})^{B \times K}$ \quad $\triangleright$ Bulk candidate IDs on GPU \\
+    6: & \quad $\mathcal{N}_{:,:,0} \leftarrow \mathrm{Where}(\mathbf{P} \land \mathbf{D},\ \mathbf{C},\ \mathcal{N}_{:,:,0})$ \\
+    7: & \quad $\mathcal{N}_{:,:,2} \leftarrow \mathrm{Where}(\mathbf{P} \land \neg\mathbf{D},\ \mathbf{C},\ \mathcal{N}_{:,:,2})$ \\
+    8: & \quad $\mathbf{Q} \leftarrow (\mathcal{N}_{:,:,0} \cdot |\mathcal{R}| + \mathcal{N}_{:,:,1}) \cdot |\mathcal{E}| + \mathcal{N}_{:,:,2}$ \quad $\triangleright$ 64-bit integer keys \\
+    9: & \quad $\mathbf{I} \leftarrow \mathrm{BinarySearch}(\mathbf{K}_{\mathrm{train}}, \mathbf{Q})$ \quad $\triangleright$ Parallel binary search \\
+    10: & \quad $\mathbf{M}_{\mathrm{hit}} \leftarrow (\mathbf{I} < |\mathbf{K}_{\mathrm{train}}|) \land (\mathbf{K}_{\mathrm{train}}[\min(\mathbf{I}, |\mathbf{K}_{\mathrm{train}}|-1)] = \mathbf{Q})$ \\
+    11: & \quad $\mathbf{M}_{\mathrm{orig}} \leftarrow (\mathcal{N} = \mathrm{Unsqueeze}(\mathcal{B}, 1))_{\mathrm{all}(-1)}$ \quad $\triangleright$ Reject original positive \\
+    12: & \quad $\mathbf{P} \leftarrow \mathbf{M}_{\mathrm{hit}} \lor \mathbf{M}_{\mathrm{orig}}$ \\
+    13: & \quad \textbf{if} $\neg\,\mathrm{Any}(\mathbf{P})$ \textbf{then return} $\mathcal{N}$ \quad $\triangleright$ Single-scalar exit check \\
+    14: & \textbf{end for} \\
+    15: & \textbf{raise} $\mathrm{RuntimeError}$ \quad $\triangleright$ Explicit failure on exhaustion \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Extension for the Deduplicated Comparative Variant}
+\label{subsec:dedup_extension}
+
+The deduplicated comparative variant (Single-Uniq) extends Algorithm~\ref{alg:proposed} with two components. First, a pre-sampling capacity check (\texttt{\_check\_capacity}) uses precomputed GPU counts of known heads per $(r, t)$ and known tails per $(h, r)$ to verify that at least $K$ legal distinct candidates exist for each positive example and chosen side, preventing infinite retry loops. Second, within each round, duplicate candidates in the same row are detected via a two-stage stable sort (\texttt{torch.argsort(..., stable=True)}): first sorting by $\mathbf{P}$ so already accepted slots precede newly proposed candidates, and then stably sorting by the 64-bit keys $\mathbf{Q}$ so adjacent equal keys flag trailing duplicates, which are scattered back to the original slot indices via \texttt{scatter\_}. Executing two stable sorts per retry round structurally accounts for the additional runtime overhead evaluated in Chapter~\ref{ch:evaluation}.
+
+\section{Specification Differences from the Conventional Method and GPU Execution Verification}
+\label{sec:spec_diff_kernel}
+
+\subsection{Three Implementation Differences and Empirical Behavior}
+\label{subsec:spec_diff}
+
+While the proposed method preserves the conventional method's single-side behavior when no retries occur (Section~\ref{sec:objectives}), it differs from Algorithm~\ref{alg:conventional} in three concrete implementation details, summarized in Table~\ref{tab:spec_diff}.
+
+\begin{table}[tb]
+  \centering
+  \caption{Specification comparison among Conventional (CPU), Proposed (Single-Side, Duplicates Allowed, GPU), and Deduplicated Variant (GPU).}
+  \label{tab:spec_diff}
+  \small
+  \begin{tabular}{@{}p{3.0cm}p{3.3cm}p{3.3cm}p{3.3cm}@{}}
+    \toprule
+    Aspect & Conventional (CPU) & Proposed (GPU) & Deduplicated Variant (GPU) \\
+    \midrule
+    Device \& Granularity & CPU (sequential per positive) & GPU (bulk parallel across batch) & GPU (bulk parallel across batch) \\
+    Round-0 Side Selection & Bernoulli(0.5) per positive & Bernoulli(0.5) per positive & Bernoulli(0.5) per positive \\
+    Side on Retry Rounds & Re-drawn per retry round & Locked to Round-0 side & Locked to Round-0 side \\
+    Known-Triple Filtering & Set diff; skipped on final round ($T_{\max}=10$) & Strict across all rounds ($T_{\max}^{\mathrm{GPU}}=64$); error on exhaustion & Same + pre-sampling capacity check \\
+    Original Positive & Excluded (except final round) & Explicitly rejected in all rounds & Explicitly rejected in all rounds \\
+    Within-Positive Duplicates & Without replacement per round (cross-retry allowed) & With replacement (duplicates allowed) & Fully deduplicated via 2-stage stable sort \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+To quantify how often these differences manifest on FB15k-237, we analyzed both the archived observation of the conventional method (5 batches $\times$ 3 seeds = 66,345 positive examples; 9,951,750 negative slots) and a 1-epoch auxiliary diagnostic across all 55 batches (272,115 positive examples; 40,817,250 negative slots):
+\begin{enumerate}[leftmargin=1.8em]
+  \item Locked Side on Retries (Why the Conventional Method Did Not Degrade): Although the conventional method re-draws replacement direction on retries, only 1.11\% of slots in the 66,345-positive observation triggered retries (110,128 rejections out of 10,061,878 candidates; 9,496 retry direction-switch events). In the full 1-epoch slot-level measurement, 74.32\% (202,237) of positives finished in Round~0, and only 217,056 out of 40,817,250 final slots (0.53\%) received a negative example from the opposite side of Round~0. Thus, the conventional method is $\sim$99.5\% single-sided in practice---two orders of magnitude away from the 50\% mixing in the mixed rule. Locking the direction across retries rigorously preserves this single-side property.
+  \item Strict Final-Round Filtering and Retry Convergence: The unfiltered final-round fallback at $T_{\max}=10$ triggered 0 times in both the 66,345-positive observation and the 1-epoch diagnostic (maximum round reached was 7). Hence, strict filtering in the proposed method serves as a correctness safeguard for denser graphs or smaller retry budgets rather than a driver of FB15k-237 accuracy differences. Across all 55 batches of FB15k-237, the proposed GPU sampler converged in 6 to 10 rounds (median 7, mean 7.16; deduplicated variant: min 6, median 7, mean 7.42, max 10), well within $T_{\max}^{\mathrm{GPU}}=64$.
+  \item Within-Positive Duplication Policy: The conventional method concatenates per-round lists and recorded 494 cross-retry duplicates ($\sim$0.005\%) over 66,345 positives, whereas the proposed method allows an average within-positive duplicate fraction of $\sim$0.517\% per epoch to avoid sorting overhead, a trade-off evaluated in Chapter~\ref{ch:evaluation}.
+\end{enumerate}
+
+\subsection{Verification of GPU Kernel Execution}
+\label{subsec:kernel_verification}
+
+Beyond static call-chain inspection, we verified actual GPU kernel execution on the RTX~3070 using \texttt{torch.profiler} (NVIDIA CUPTI). For a full batch ($B = 5{,}000, K = 150$), both per-positive direction selection (5,000 elements) and per-round candidate entity generation (750,000 elements) were confirmed at the driver level to launch PyTorch's 32-bit 4-way unrolled grid-stride parallel RNG kernel (\texttt{distribution\_elementwise\_grid\_stride\_kernel} backed by NVIDIA cuRAND Philox \texttt{curand4}).
+
+Observed launch dimensions (256 threads per block) were \texttt{grid=[20, 1, 1]} ($\lceil 5{,}000 / 256 \rceil = 20$) for direction selection and \texttt{grid=[276, 1, 1]} (matching the RTX~3070 saturation limit of $46~\mathrm{SMs} \times 6 = 276$ blocks, 70,656 threads) for candidate generation, matching theoretical policy calculations exactly. Repeated runs with identical seeds produced bitwise-identical output tensors while distinct seeds altered outputs, confirming deterministic GPU-stream control.
+
+\section{Summary}
+\label{sec:ch3_summary}
+
+This chapter answered Research Question~1 and completed the design and verification of the proposed method for Research Question~2. Preliminary experiments showed that the accuracy drop under the mixed rule is caused by rule changes rather than GPU execution, and the $2 \times 2$ factorial ablation identified single-side replacement (main effect 1.0917) rather than deduplication (1.0011) as the decisive factor. Based on these findings, we designed and implemented a GPU-parallel masked negative sampler using 64-bit integer keys, parallel binary search, and per-positive locked directions, clarified its three specification differences from the conventional method, and verified its GPU kernel execution. Chapter~\ref{ch:evaluation} presents a comprehensive quantitative evaluation across 12 independent paired random seeds.

@@ -1,0 +1,260 @@
+\chapter[サンプリング規則の要因分析と GPU 並列負例サンプリングの提案]{サンプリング規則の要因分析と\\GPU 並列負例サンプリングの提案}
+\label{ch:method}
+
+\section{まえがき}
+\label{sec:ch3_preface}
+
+第~\ref{ch:background}~章では，$\mu$KG の従来手法における負例サンプリングが 1 ステップの約 89.0\% を占める主要ボトルネックであることを示し，GPU 並列化に向けた 3 つの問題点（問題点~1～3）を明らかにした．これらの問題を解決するためには，第~\ref{sec:objectives}~節で設定した通り，まず「GPU 化に伴ってサンプリング規則を変更した際，リンク予測精度への影響が実行環境の変更とサンプリング規則のどの要素にあるのか」を解明し（課題~1），その分析結果に基づいて「従来手法と同等の精度を維持しつつ高速化できる GPU 並列負例サンプリング手法」を設計・実装する必要がある（課題~2）．
+
+本章では，これら 2 つの課題の解決に向けた原因分析と提案手法の設計・検証を順に行う．まず，第~\ref{sec:preliminary_exp}~節では，CPU と GPU の双方で同一のサンプリング規則を実行する予備実験を通じて，実行環境の変更と規則変更の影響を切り分ける．次に，第~\ref{sec:factorial_ablation}~節では，$2 \times 2$ 要因分析実験（アブレーション実験）により，頭・尾エンティティの置換方針と同一正例内の重複排除がリンク予測精度に与える個別効果を分離する．続いて，第~\ref{sec:proposed_method}~節では，得られた知見に基づき提案手法（単方向・重複許容型 GPU 並列負例サンプリング）および重複排除版の設計と実装を詳述する．さらに，第~\ref{sec:spec_diff_kernel}~節では，従来手法との 3 つの仕様差異を実験データとともに明確化し，GPU 上でのカーネル実行を確認した上で，第~\ref{sec:ch3_summary}~節で本章をまとめる．
+
+\section{予備実験：同一規則による実行環境とサンプリング規則の影響分離}
+\label{sec:preliminary_exp}
+
+\subsection{予備実験の設計と統計評価手順}
+\label{subsec:prelim_design}
+
+従来手法（第~\ref{alg:conventional}~アルゴリズム）を GPU 上で並列実行可能な処理手順へ設計し直す場合，実行環境が CPU から GPU へ変わるだけでなく，置換方針や重複・再試行の扱いといったサンプリング規則も同時に変化しうる．そこで，実行環境の変更（CPU から GPU）とサンプリング規則の変更を切り分けるための予備実験として，1 件の正例に対して頭側と尾側の負例を同数ずつ（$K=150$ のうち頭側 75 件と尾側 75 件）生成する規則（以下，混在規則）を設定した．混在規則は，頭側と尾側の件数が均等であり，正例ごとに方向を分岐させる処理を必要としないため，CPU 上と GPU 上の双方にまったく同じ確率分布・フィルタ仕様のテンソル演算として実装できる．なお，本章の予備実験（品質評価 3 シード，実行速度 5 シード）および第~\ref{sec:factorial_ablation}~節の要因分析実験（3 シード）は，第~\ref{ch:evaluation}~章の正式な比較評価（独立した 12 シード）とは互いに重複しない別の乱数シードで実施しており，両者の数値を合算して統計処理することはしない．
+
+予備実験では，第~\ref{ch:evaluation}~章と共通の標準データ分割である FB15k-237（訓練 272,115 件，検証 17,535 件，テスト 20,466 件；エンティティ数 $|\mathcal{E}|=14{,}541$，関係数 $|\mathcal{R}|=237$）~\cite{Toutanova2015}，TransE（250 次元・L1 距離），自己敵対的損失（式~(\ref{eq:adv_loss})），バッチサイズ $B=5{,}000$，負例数 $K=150$，単一 RTX 3070 を用い，以下の 3 群を比較した．
+\begin{enumerate}[leftmargin=1.8em]
+  \item 従来手法（CPU）：第~\ref{alg:conventional}~アルゴリズムに従い CPU で負例を生成し，GPU へ転送してモデルを学習する．
+  \item 混在規則（CPU）：各正例に頭 75 件・尾 75 件を復元抽出し，全訓練データの既知の正しいトリプルを最大 64 ラウンドまで厳密に除外（上限到達時は例外送出）する処理を CPU 上で実行し，負例を GPU へ転送して学習する．
+  \item 混在規則（GPU）：混在規則（CPU）と数学的に同一のサンプリング規則を GPU 上のテンソル演算として実行し，学習する．
+\end{enumerate}
+3 群ともモデル本体の計算（順伝播・逆伝播・パラメータ更新）は GPU 上で実行し，同一シード内では初期パラメータと正例ミニバッチの順序を完全に一致させた．学習は 1,000 エポック固定とし，10 エポックごとに検証データに対する全体の MRR を計測して最良チェックポイントを選択した上で，テストデータに対する評価を 1 回のみ実施した．
+
+比較対象間の性能比や速度比を定量化する際には，同一の乱数シードを単位として対にするペア比較を用いる．第 $s$ 番目のシード（$s=1,\dots,n$）における比較元と比較先の指標値（テスト MRR または 1 エポックの実行時間）の比を $r_s$ とし，対数尺度 $x_s = \ln r_s$ に基づいてペア幾何平均比 $\exp(\bar{x})$ および両側 95\% $t$ 信頼区間（自由度 $n-1$）を式~(\ref{eq:geom_ci}) で算出する．
+\begin{equation}
+  \text{ペア幾何平均比} = \exp(\bar{x}), \qquad
+  \text{95\% 信頼区間} = \exp\!\left(\bar{x} \pm t_{0.975,\,n-1}\frac{s_x}{\sqrt{n}}\right).
+  \label{eq:geom_ci}
+\end{equation}
+ここで $\bar{x}$ と $s_x$ はそれぞれ $\{x_s\}_{s=1}^n$ の標本平均と標本標準偏差である．
+
+\subsection{予備実験の結果と原因の切り分け}
+\label{subsec:prelim_results}
+
+予備実験における 3 群のテストデータに対する評価結果（3 シード平均），1 エポックあたりの学習時間（5 シード平均），および式~(\ref{eq:geom_ci}) によるペア幾何平均比を表~\ref{tab:prelim_results} に示す．また，テスト MRR の方向別内訳とペア幾何平均比の信頼区間を図~\ref{fig:prelim_mrr} に示す．
+
+\begin{table}[tb]
+  \centering
+  \caption{予備実験における 3 群のテストデータ予測精度（3 シード平均），1 エポック学習時間（5 シード平均），およびペア幾何平均比．}
+  \label{tab:prelim_results}
+  \small
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    手法 & 全体 MRR & 頭側 MRR & 尾側 MRR & Hits@10 & 1 エポック時間 [s] \\
+    \midrule
+    従来手法（CPU） & 0.319112 & 0.226376 & 0.411848 & 0.515782 & 25.448 \\
+    混在規則（CPU） & 0.293446 & 0.214451 & 0.372442 & 0.501531 & 10.515 \\
+    混在規則（GPU） & 0.294422 & 0.215505 & 0.373339 & 0.502948 & 3.010 \\
+    \midrule
+    \multicolumn{3}{@{}l}{ペア比較項目} & \multicolumn{2}{r}{ペア幾何平均比} & 両側 95\% 信頼区間 \\
+    \midrule
+    \multicolumn{3}{@{}l}{テスト MRR 比：混在規則（GPU）／従来手法（CPU）} & \multicolumn{2}{r}{0.9226} & $[0.9097,\ 0.9358]$ \\
+    \multicolumn{3}{@{}l}{テスト MRR 比：混在規則（CPU）／従来手法（CPU）} & \multicolumn{2}{r}{0.9196} & $[0.9047,\ 0.9346]$ \\
+    \multicolumn{3}{@{}l}{テスト MRR 比：混在規則（GPU）／混在規則（CPU）} & \multicolumn{2}{r}{1.0033} & $[0.9943,\ 1.0124]$ \\
+    \multicolumn{3}{@{}l}{1 エポック速度比：従来手法（CPU）／混在規則（GPU）} & \multicolumn{2}{r}{8.453} & $[8.279,\ 8.630]$ \\
+    \multicolumn{3}{@{}l}{1 エポック速度比：混在規則（CPU）／混在規則（GPU）} & \multicolumn{2}{r}{3.493} & $[3.456,\ 3.530]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3_1_preliminary_mrr_ja.png}
+  \caption{予備実験におけるテスト MRR の比較．左図（a）は全体・頭側・尾側ごとの 3 シード平均値を，右図（b）はペア幾何平均比と両側 95\% 信頼区間（赤破線は参照水準 0.95，灰破線は 1.00）を示す．}
+  \label{fig:prelim_mrr}
+\end{figure}
+
+表~\ref{tab:prelim_results} および図~\ref{fig:prelim_mrr} から，2 つの重要な事実が読み取れる．第 1 に，混在規則（GPU）は従来手法（CPU）に対して 1 エポックあたり約 8.45 倍の高速化を達成したものの，全体のテスト MRR が 0.319112 から 0.294422 へ低下し，ペア幾何平均比は 0.9226（約 7.74\% の相対低下）となった．内訳を見ると，頭側予測の比が 0.9519 であるのに対し，尾側予測の比は 0.9065 であり，特に尾側の予測精度が大きく損なわれている．第 2 に，同じサンプリング規則を CPU 上で実行した混在規則（CPU）でもテスト MRR 比が 0.9196 と同等に低下しており，同一規則下の GPU 実装と CPU 実装の比は 1.0033（95\% 信頼区間が 1.00 を跨ぐ）でほぼ一致している．
+
+以上の結果は，GPU 化に伴うリンク予測精度の低下が GPU 計算や並列乱数生成という実行環境の変更によるものではなく，従来手法から混在規則へ移行する際に同時に変化したサンプリング規則に起因することを示している．しかし，従来手法から混在規則への移行では，頭・尾エンティティの置換方針（混在 75+75），抽出方式（非復元抽出から復元抽出・重複許容），および衝突除外の細部が同時に変わっているため，精度低下を招いた決定的な要因を特定するには，これらの要素を個別に切り分ける要因分析実験が必要となる．
+
+\section{要因分析実験：置換方針と重複排除の分離}
+\label{sec:factorial_ablation}
+
+\subsection{2×2 要因実験の設計}
+\label{subsec:factorial_design}
+
+予備実験で明らかになった規則変更の影響を分離するため，GPU 上の統一されたテンソル実装と厳密な衝突除外（最大 64 ラウンド，既知の正しいトリプルおよび元の正例を除外）を共通基盤とした上で，次の 2 つの設計要因を直交に組み合わせた $2 \times 2$ 要因分析実験（アブレーション実験）を実施した．
+\begin{enumerate}[leftmargin=1.8em]
+  \item 要因 1（頭・尾エンティティの置換方針）：1 件の正例に対して頭側 75 件と尾側 75 件を混ぜて生成する「混在」と，正例ごとに確率 0.5 で頭側または尾側のいずれか一方のみを選び $K=150$ 件すべてを同じ側で生成する「単方向」を比較する．
+  \item 要因 2（同一正例内の重複の扱い）：同一正例内で同じ負例候補の重複を認める「重複許容（復元抽出）」と，同一正例内の $K$ 件がすべて異なる候補となるよう重複を取り除く「重複排除」を比較する．
+\end{enumerate}
+これら 2 要因の組み合わせにより，「混在・重複許容」「混在・重複排除」「単方向・重複許容」「単方向・重複排除」の 4 群を構成した．実験には予備実験・第~\ref{ch:evaluation}~章の双方と独立な 3 組の乱数シードを用い，テストデータへの過度な適応を防ぐため，1,000 エポック学習中の検証データに対する最良 MRR のみを評価対象とした．
+
+第 $s$ シードにおける 4 群の検証 MRR を $m_{00,s}$（混在・重複許容），$m_{01,s}$（混在・重複排除），$m_{10,s}$（単方向・重複許容），$m_{11,s}$（単方向・重複排除）とするとき，対数比尺度での置換方針の主効果 $E_{\mathrm{dir},s}$，重複排除の主効果 $E_{\mathrm{uniq},s}$，および両要因の交互作用 $E_{\mathrm{int},s}$ をそれぞれ式~(\ref{eq:factorial_effects}) で定義し，式~(\ref{eq:geom_ci}) に従ってペア幾何平均比と両側 95\% $t$ 信頼区間を集計した．
+\begin{equation}
+  \begin{aligned}
+    E_{\mathrm{dir},s}  &= \exp\!\left(\frac{(\ln m_{10,s} - \ln m_{00,s}) + (\ln m_{11,s} - \ln m_{01,s})}{2}\right), \\
+    E_{\mathrm{uniq},s} &= \exp\!\left(\frac{(\ln m_{01,s} - \ln m_{00,s}) + (\ln m_{11,s} - \ln m_{10,s})}{2}\right), \\
+    E_{\mathrm{int},s}  &= \exp\!\left((\ln m_{11,s} - \ln m_{01,s}) - (\ln m_{10,s} - \ln m_{00,s})\right).
+  \end{aligned}
+  \label{eq:factorial_effects}
+\end{equation}
+
+\subsection{要因分析の結果と提案手法の選定}
+\label{subsec:factorial_results}
+
+4 群の最良検証 MRR（3 シード平均），学習フェーズのみの平均所要時間，ならびに対数比によるペア比較および主効果・交互作用の集計結果を表~\ref{tab:factorial_results} に示し，方向別検証 MRR と効果の信頼区間を図~\ref{fig:factorial_ablation} に示す．
+
+\begin{table}[tb]
+  \centering
+  \caption{$2 \times 2$ 要因分析実験における最良検証 MRR（3 シード平均），平均学習時間，および主効果・交互作用．}
+  \label{tab:factorial_results}
+  \small
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    置換方針 & 重複の扱い & 全体検証 MRR & 頭側 MRR & 尾側 MRR & 学習時間 [h] \\
+    \midrule
+    混在（75頭＋75尾） & 重複許容 & 0.265991 & 0.178872 & 0.353111 & 0.833 \\
+    混在（75頭＋75尾） & 重複排除 & 0.266499 & 0.179058 & 0.353939 & 1.011 \\
+    単方向（150件同側） & 重複許容 & 0.290606 & 0.191874 & 0.389339 & 0.831 \\
+    単方向（150件同側） & 重複排除 & 0.290712 & 0.191938 & 0.389485 & 1.011 \\
+    \midrule
+    \multicolumn{3}{@{}l}{要因・ペア比較} & \multicolumn{2}{r}{幾何平均比} & 両側 95\% 信頼区間 \\
+    \midrule
+    \multicolumn{3}{@{}l}{置換方針の主効果 $E_{\mathrm{dir}}$（単方向／混在）} & \multicolumn{2}{r}{1.0917} & $[1.0847,\ 1.0987]$ \\
+    \multicolumn{3}{@{}l}{重複排除の主効果 $E_{\mathrm{uniq}}$（排除／許容）} & \multicolumn{2}{r}{1.0011} & $[0.9969,\ 1.0054]$ \\
+    \multicolumn{3}{@{}l}{両要因の交互作用 $E_{\mathrm{int}}$} & \multicolumn{2}{r}{0.9985} & $[0.9861,\ 1.0109]$ \\
+    \multicolumn{3}{@{}l}{単方向・重複許容／混在・重複許容} & \multicolumn{2}{r}{1.0925} & $[1.0883,\ 1.0968]$ \\
+    \multicolumn{3}{@{}l}{単方向・重複排除／混在・重複排除} & \multicolumn{2}{r}{1.0909} & $[1.0778,\ 1.1040]$ \\
+    \multicolumn{3}{@{}l}{単方向・重複排除／単方向・重複許容} & \multicolumn{2}{r}{1.0004} & $[0.9955,\ 1.0052]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3_2_factorial_ablation_ja.png}
+  \caption{$2 \times 2$ 要因分析実験の結果．左図（a）は 4 群の全体・頭側・尾側における最良検証 MRR を，右図（b）は対数比尺度での主効果および交互作用の両側 95\% 信頼区間を示す．}
+  \label{fig:factorial_ablation}
+\end{figure}
+
+表~\ref{tab:factorial_results} および図~\ref{fig:factorial_ablation} より，置換方針の主効果 $E_{\mathrm{dir}}$ は 1.0917（$[1.0847,\ 1.0987]$）となり，単方向置換への切り替えによって約 9.1\%--9.3\% の一貫した検証 MRR 改善が確認された．一方，重複排除の主効果 $E_{\mathrm{uniq}}$ は 1.0011（$[0.9969,\ 1.0054]$），交互作用 $E_{\mathrm{int}}$ は 0.9985（$[0.9861,\ 1.0109]$）であり，いずれも信頼区間が 1.00 を跨いでいて統計的に明確な効果は認められない．
+
+重複排除の効果が極めて小さい理由は，エンティティ集合の大きさに対する負例数 $K$ の比率から直観的に説明できる．FB15k-237 の $|\mathcal{E}|=14{,}541$ に対して $K=150$ 件を単方向で復元抽出した場合，同一正例内に重複が生じる期待割合は $(K-1)/(2|\mathcal{E}|) \approx 0.512\%$ 程度に過ぎず，後述の観測における実測重複率も 0.518\% と極めて小さい．したがって，150 件のうち平均 1 件未満の重複を取り除くために学習時間が 0.831 時間から 1.011 時間へ増加する重複排除は，計算コストに見合う精度利得をもたらさない可能性が高い．
+
+以上より課題~1 に対する答えが明確になった．GPU 並列化に伴う精度低下の主要因は GPU 計算でも重複許容でもなく，同一正例内に頭側と尾側の負例を混在させる置換方針にある．この知見に基づき，本研究では精度維持に不可欠な「正例ごとの単方向置換」を保ちつつ計算効率を優先する「単方向・重複許容」を基本の提案手法として採用し，重複排除の精度・速度トレードオフを第~\ref{ch:evaluation}~章で定量評価するため「単方向・重複排除」を比較手法として併せて設計・実装した．
+
+\section{提案手法の設計と GPU 並列実装}
+\label{sec:proposed_method}
+
+\subsection{設計方針と 64 ビット整数鍵による既知トリプル表現}
+\label{subsec:key_encoding}
+
+第~\ref{sec:conventional_mukg}~節で指摘した 3 つの問題点を解消するため，提案手法では正例ごとの単方向置換という性質を保ったまま，候補生成・衝突判定・再試行のすべてを GPU 上の固定形状テンソル演算として一括実行する．その中核となるのが，訓練データ内の既知の正しいトリプル集合 $\mathcal{T}_{\mathrm{train}}$ に対する高速な並列衝突判定の実現である．従来手法では Python の集合型に対する要素検索を正例 1 件ずつ逐次実行していたが，GPU 上で同様のハッシュ検索を行うと不規則なメモリアクセスが生じやすい．
+
+そこで本研究では，各トリプル $(h, r, t) \in \{0,\dots,|\mathcal{E}|-1\} \times \{0,\dots,|\mathcal{R}|-1\} \times \{0,\dots,|\mathcal{E}|-1\}$ を一意の 64 ビット符号付き整数（\texttt{int64}）鍵へ写像する全単射符号化を用いる．
+\begin{equation}
+  \mathrm{key}(h, r, t) = (h \cdot |\mathcal{R}| + r) \cdot |\mathcal{E}| + t.
+  \label{eq:triple_key}
+\end{equation}
+式~(\ref{eq:triple_key}) は混合基数表現であるため，互いに異なるトリプルが同一の鍵へ衝突することは決してない．ただし，\texttt{int64} の表現上限 $2^{63}-1$ に収めるため，データセット規模に関して $|\mathcal{E}|^2 |\mathcal{R}| < 2^{63}$ を前提条件とする．FB15k-237 では $|\mathcal{E}|^2 |\mathcal{R}| \approx 5.01 \times 10^{10}$ であり，上限 $9.22 \times 10^{18}$ に対して十分な余裕がある．初期化時に $\mathcal{T}_{\mathrm{train}}$ の全トリプルを式~(\ref{eq:triple_key}) で変換し，重複を除いて昇順に並べ替えた 1 次元配列 $\mathbf{K}_{\mathrm{train}}$ を構築して GPU デバイスメモリ上に常駐させる．FB15k-237 の場合，$\mathbf{K}_{\mathrm{train}}$ の要素数は 272,115 個であり，占有メモリ量は約 2.18\,MB と極めて小さい．さらに，再現性と設計要因の独立性を確保するため，置換方向を選ぶ乱数生成器と候補エンティティを選ぶ乱数生成器を GPU 上で独立した 2 つのストリームとして管理する．
+
+\subsection{マスク付き一括並列負例サンプリングアルゴリズム}
+\label{subsec:masked_gpu_algo}
+
+図~\ref{fig:proposed_pipeline} に提案手法の処理フローを示し，その厳密な手順をアルゴリズム~\ref{alg:proposed} に示す．提案手法は次の 4 段階でミニバッチ内の $B$ 件の正例を一括処理する．
+
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3_3_proposed_gpu_pipeline_ja.png}
+  \caption{提案手法における GPU 並列負例サンプリングの処理フロー．正例バッチ全体に対して単方向マスクを固定した上で，候補生成・二分探索による衝突判定・ブールマスク更新を GPU 上で反復実行する．}
+  \label{fig:proposed_pipeline}
+\end{figure}
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item 正例単位の単方向決定とマスク固定（アルゴリズム~\ref{alg:proposed} の 2 行目）：バッチ内の各正例 $i \in \{1,\dots,B\}$ に対して独立に確率 $0.5$ で頭側置換または尾側置換を選択し，形状 $[B, K]$ の方向マスク $\mathbf{D}$ へ展開する．この方向マスクは後続の再試行ラウンドを含めて固定され，同一正例内で頭側負例と尾側負例が混在することを防ぐ．
+  \item 一括候補生成とマスク付き上書き（4--8 行目）：まだ有効な負例が確定していない位置を示すブールマスク（真偽値マスク）$\mathbf{P} \in \{\mathrm{true}, \mathrm{false}\}^{B \times K}$ を用意し，全要素を真で初期化する．各ラウンドでは GPU 上で形状 $[B, K]$ の一様乱数エンティティ ID 行列 $\mathbf{C}$ を一括生成し，条件選択演算（\texttt{torch.where}）を用いて $\mathbf{P}$ が真である位置（スロット）のみを頭側または尾側の候補で上書きする．既に合格済みの位置を書き換えず，かつテンソル形状を常に $[B, K, 3]$ に保つことで，可変長配列や疎インデックスに伴う動的メモリ確保を回避する．
+  \item GPU 並列二分探索による厳密な衝突判定（9--11 行目）：現在の負例テンソル $\mathcal{N}$ の全要素を式~(\ref{eq:triple_key}) で 64 ビット整数鍵 $\mathbf{Q}$ へ変換し，GPU 常駐のソート済み配列 $\mathbf{K}_{\mathrm{train}}$ に対して並列二分探索（\texttt{torch.searchsorted}）を実行する．各要素の探索計算量は $\mathcal{O}(\log |\mathcal{T}_{\mathrm{train}}|)$ であり，探索結果が配列長以上となった場合の上界クランプ処理（\texttt{clamp\_max}）と値一致比較により，既知の正しいトリプルとの衝突判定 $\mathbf{M}_{\mathrm{hit}}$ を得る．加えて，元の正例と完全に一致する候補 $\mathbf{M}_{\mathrm{orig}}$ も明示的に棄却対象に含める．
+  \item 有界再試行と単一スカラー終了判定（12--15 行目）：未確定マスクを $\mathbf{P} \leftarrow \mathbf{M}_{\mathrm{hit}} \lor \mathbf{M}_{\mathrm{orig}}$ へ更新し，残存する未確定要素の有無（\texttt{pending.any()}）を単一スカラー値として確認する．候補生成・衝突判定・マスク更新などの配列処理自体はすべて GPU 上のテンソル演算で完結しており，ホスト側での確認はこの終了判定のスカラー 1 値のみである．全スロットが確定した時点で即座に終了し，最大ラウンド数 $T_{\max}^{\mathrm{GPU}}=64$ に達しても未確定が残る場合は無検証の出力を返さず明示的にエラーを送出する．
+\end{enumerate}
+
+\begin{table}[tb]
+  \centering
+  \refstepcounter{alg}\label{alg:proposed}
+  {\textbf{アルゴリズム~\thealg：提案手法（単方向・重複許容型 GPU 並列負例サンプリング）}}\\[4pt]
+  \small
+  \begin{tabular}{@{}rl@{}}
+    \toprule
+    \multicolumn{2}{@{}l}{\textbf{入力：} 正例ミニバッチ $\mathcal{B} \in \mathbb{Z}^{B \times 3}$（GPU 転送済み），エンティティ数 $|\mathcal{E}|$，関係数 $|\mathcal{R}|$，} \\
+    \multicolumn{2}{@{}l}{\phantom{\textbf{入力：}} GPU 常駐の昇順既知鍵配列 $\mathbf{K}_{\mathrm{train}}$，負例数 $K$，最大ラウンド数 $T_{\max}^{\mathrm{GPU}}=64$}\\
+    \multicolumn{2}{@{}l}{\textbf{出力：} ミニバッチ負例テンソル $\mathcal{N} \in \mathbb{Z}^{B \times K \times 3}$（GPU 上）}\\
+    \midrule
+    1: & $\mathcal{N} \leftarrow \mathrm{ExpandCopy}(\mathcal{B}, K)$ \quad $\triangleright$ 形状 $[B, K, 3]$ に複製 \\
+    2: & $\mathbf{d} \sim \mathrm{Bernoulli}(0.5)^{B}$；\ $\mathbf{D} \leftarrow \mathrm{Expand}(\mathbf{d}, K)$ \quad $\triangleright$ 各正例の置換側を全ラウンド固定 \\
+    3: & $\mathbf{P} \leftarrow \mathbf{1}_{B \times K}^{\mathrm{bool}}$ \quad $\triangleright$ 未確定スロットを示すブールマスク \\
+    4: & \textbf{for} $r_{\mathrm{idx}} = 0, 1, \dots, T_{\max}^{\mathrm{GPU}} - 1$ \textbf{do} \\
+    5: & \quad $\mathbf{C} \sim \mathrm{UniformInt}(\{0,\dots,|\mathcal{E}|-1\})^{B \times K}$ \quad $\triangleright$ GPU で候補 ID を一括生成 \\
+    6: & \quad $\mathcal{N}_{:,:,0} \leftarrow \mathrm{Where}(\mathbf{P} \land \mathbf{D},\ \mathbf{C},\ \mathcal{N}_{:,:,0})$ \\
+    7: & \quad $\mathcal{N}_{:,:,2} \leftarrow \mathrm{Where}(\mathbf{P} \land \neg\mathbf{D},\ \mathbf{C},\ \mathcal{N}_{:,:,2})$ \\
+    8: & \quad $\mathbf{Q} \leftarrow (\mathcal{N}_{:,:,0} \cdot |\mathcal{R}| + \mathcal{N}_{:,:,1}) \cdot |\mathcal{E}| + \mathcal{N}_{:,:,2}$ \quad $\triangleright$ 64 ビット整数鍵の計算 \\
+    9: & \quad $\mathbf{I} \leftarrow \mathrm{BinarySearch}(\mathbf{K}_{\mathrm{train}}, \mathbf{Q})$ \quad $\triangleright$ 並列二分探索 \\
+    10: & \quad $\mathbf{M}_{\mathrm{hit}} \leftarrow (\mathbf{I} < |\mathbf{K}_{\mathrm{train}}|) \land (\mathbf{K}_{\mathrm{train}}[\min(\mathbf{I}, |\mathbf{K}_{\mathrm{train}}|-1)] = \mathbf{Q})$ \\
+    11: & \quad $\mathbf{M}_{\mathrm{orig}} \leftarrow (\mathcal{N} = \mathrm{Unsqueeze}(\mathcal{B}, 1))_{\mathrm{all}(-1)}$ \quad $\triangleright$ 原正例との一致を拒否 \\
+    12: & \quad $\mathbf{P} \leftarrow \mathbf{M}_{\mathrm{hit}} \lor \mathbf{M}_{\mathrm{orig}}$ \\
+    13: & \quad \textbf{if} $\neg\,\mathrm{Any}(\mathbf{P})$ \textbf{then return} $\mathcal{N}$ \quad $\triangleright$ 単一スカラーで全確定を確認 \\
+    14: & \textbf{end for} \\
+    15: & \textbf{raise} $\mathrm{RuntimeError}$ \quad $\triangleright$ 上限到達時は無検証出力を返さず停止 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{重複排除版（比較手法）の拡張実装}
+\label{subsec:dedup_extension}
+
+第~\ref{sec:factorial_ablation}~節で設計した比較手法（単方向・重複排除型）は，アルゴリズム~\ref{alg:proposed} と同一の枠組みに次の 2 つの処理を追加することで実現している．
+
+第 1 に，サンプリング開始前の事前容量検証である．初期化時に各 $(r, t)$ ペアに対する既知の頭エンティティ数と各 $(h, r)$ ペアに対する既知の尾エンティティ数を集計して GPU 上に保持し，バッチごとに選択された置換側について利用可能な異なる候補数が $K$ 以上であることを確認する．これにより，重複排除によって理論上 $K$ 件を確保できない正例が存在する場合に無限ループに陥ることを防ぐ．
+
+第 2 に，各ラウンドにおける 2 段階の安定ソートによる重複検出である．第 1 段階では未確定マスク $\mathbf{P}$ をキーとして安定ソート（\texttt{stable=True} の \texttt{argsort}）を行い，既に合格済みのスロット（$\mathbf{P}=\mathrm{false}$）を本ラウンドの新規候補（$\mathbf{P}=\mathrm{true}$）より優先させる．第 2 段階ではその順序を保ったまま 64 ビット整数鍵 $\mathbf{Q}$ について再び安定ソートを実行し，隣り合う鍵が等しい後続要素を重複として検出して元のスロット位置へ書き戻す（\texttt{scatter\_}）．この 2 段階安定ソートを未確定マスク $\mathbf{P} \leftarrow \mathbf{M}_{\mathrm{hit}} \lor \mathbf{M}_{\mathrm{orig}} \lor \mathbf{M}_{\mathrm{dup}}$ に組み込むことで同一正例内の重複を完全に排除できる一方，各ラウンドで 2 回の安定ソートを伴うことが第~\ref{ch:evaluation}~章で評価する追加計算コストの主要因となる．
+
+\section{従来手法との仕様差異および GPU 実行の検証}
+\label{sec:spec_diff_kernel}
+
+\subsection{従来手法との 3 つの実装差異と動作観測}
+\label{subsec:spec_diff}
+
+第~\ref{sec:objectives}~節で述べた通り，提案手法は「再試行が生じない場合の置換側の扱い」を従来手法と同等に保つが，実装仕様の細部において従来手法（第~\ref{alg:conventional}~アルゴリズム）と明確に異なる点が 3 つ存在する．表~\ref{tab:spec_diff} に従来手法・提案手法・比較手法の仕様対照をまとめる．
+
+\begin{table}[tb]
+  \centering
+  \caption{従来手法（CPU），提案手法（単方向・重複許容 GPU），および比較手法（単方向・重複排除 GPU）の仕様比較．}
+  \label{tab:spec_diff}
+  \small
+  \begin{tabular}{@{}p{2.9cm}p{3.4cm}p{3.4cm}p{3.4cm}@{}}
+    \toprule
+    比較項目 & 従来手法（CPU） & 提案手法（GPU） & 比較手法（GPU） \\
+    \midrule
+    実行デバイスと単位 & CPU（正例 1 件ずつ逐次） & GPU（複数正例を一括並列） & GPU（複数正例を一括並列） \\
+    初回（$i=0$）の置換側 & 正例ごとに確率 0.5 で片側選択 & 正例ごとに確率 0.5 で片側選択 & 正例ごとに確率 0.5 で片側選択 \\
+    再試行時の置換側 & 試行ごとに $\mathrm{Bernoulli}(0.5)$ を再抽選 & 初回選択の側を全ラウンド固定 & 初回選択の側を全ラウンド固定 \\
+    既知トリプルの除外 & 各試行は集合差；最終試行（$T_{\max}=10$）で除外を省略 & 全ラウンド（$T_{\max}^{\mathrm{GPU}}=64$）で厳密除外；上限超過時はエラー & 同左（＋事前容量検証） \\
+    元の正例自体の除外 & 集合差で除外（最終試行除く） & 明示的比較で全ラウンド除外 & 明示的比較で全ラウンド除外 \\
+    同一正例内の重複 & 試行内非復元抽出（試行跨ぎの重複は許容） & 復元抽出（重複許容） & 2 段階安定ソートで完全排除 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+これら 3 つの仕様差異が実際の学習入力にどの程度現れるかを確認するため，従来手法については 5 バッチ×3 シード（計 66,345 件の正例，9,951,750 個の負例スロット）の封存済み観測記録，および FB15k-237 全訓練データ 1 エポック（55 バッチ，計 272,115 件の正例，40,817,250 個の負例スロット）の補助動作計測を併せて分析した．
+
+\begin{enumerate}[leftmargin=1.8em]
+  \item 再試行時の置換方向の固定と「なぜ従来手法は精度低下しなかったか」の量的説明：従来手法は再試行のたびに置換方向を再抽選するため，原理的には同一正例内に頭側と尾側の負例が混在しうる．しかし，66,345 件の観測では再試行に至った候補スロットは全体の約 1.11\%（10,061,878 件の候補生成中 110,128 件の衝突棄却；方向切替イベント 9,496 回）に留まり，1 エポック全体の厳密なスロット別計測でも，約 74.32\%（202,237 件）の正例は初回ラウンドのみで 150 件を完了し，最終的に初回と逆方向の負例が割り当てられたスロットは全 40,817,250 スロット中 217,056 スロット（約 0.53\%）に過ぎなかった．すなわち，従来手法は実質的に約 99.5\% が単方向で構成されており，各正例で強制的に 50\% ずつ混在させる混在規則とは混在の規模が約 2 桁異なる．提案手法が再試行を含めて置換方向を固定する設計は，この実質的な単方向性を不確定要素なく厳密に保つものである．
+  \item 最終ラウンドにおける厳密な衝突除外と収束ラウンド数：従来手法では最大 10 ラウンド目の最終試行で衝突除外を省略する仕様があるが，66,345 件の観測および 1 エポック全体の計測のいずれにおいても第 10 ラウンドの無検証フォールバックは 0 回であった（1 エポック中の最大到達ラウンドは第 7 ラウンド）．したがって，この差異は FB15k-237 上での精度差の主因ではなく，より密なグラフや小さい試行上限において正しいトリプルが負例へ混入するリスクを排除するための厳密性・安全性向上である．また，提案手法を FB15k-237 の 1 エポック（55 バッチ）で動作させた際の収束ラウンド数は最小 6 回，中央値 7 回，平均 7.16 回，最大 10 回（比較手法でも最小 6 回，中央値 7 回，平均 7.42 回，最大 10 回）であり，上限 $T_{\max}^{\mathrm{GPU}}=64$ 回に対して十分な余裕をもって全バッチが収束した．
+  \item 同一正例内の重複戦略：従来手法は試行内を非復元抽出とするものの複数回の試行結果をリスト連結するため試行跨ぎの重複（66,345 件中 494 件，約 0.005\%）を完全には排除していない．提案手法は復元抽出により 1 エポック平均約 0.517\% の同一正例内重複を許容することでソート負荷を省いており，その計算時間と精度のトレードオフを第~\ref{ch:evaluation}~章で比較手法と対照評価する．
+\end{enumerate}
+
+\subsection{GPU カーネル実行の確認}
+\label{subsec:kernel_verification}
+
+提案手法の乱数生成および候補構築が実際に GPU カーネルとして並列実行されていることを確認するため，静的呼び出し経路の追跡に加え，RTX 3070 実機上で \texttt{torch.profiler}（NVIDIA CUPTI）を用いた動的カーネル計測を実施した．フルバッチ（$B=5{,}000, K=150$）での実行時，正例の方向選択（要素数 5,000）および各ラウンドの候補エンティティ ID 生成（要素数 750,000）の双方について，GPU ドライバが実際に PyTorch の 32 ビット 4 路展開型グリッドストライド・ループ並列乱数生成カーネル（\texttt{distribution\_elementwise\_grid\_stride\_kernel}，NVIDIA cuRAND の Philox 並列擬似乱数生成器 \texttt{curand4} を利用）を起動していることを確認した．
+
+実測された起動ブロック構成（ブロックあたり 256 スレッド）は，方向選択が \texttt{grid=[20, 1, 1]}（$\lceil 5{,}000 / 256 \rceil = 20$），候補生成が \texttt{grid=[276, 1, 1]}（RTX 3070 の 46 SM における同時実行上限 $46 \times 6 = 276$ ブロック，総スレッド数 70,656）であり，理論上のスレッド割り当てと完全に一致した．また，同一の乱数シードを固定した複数回の実行で出力テンソルがビット単位で一致し，異なるシードでは出力が変化することを確認しており，提案手法の負例生成が意図した GPU 乱数ストリームの制御下で決定論的に再現可能であることが検証された．
+
+\section{むすび}
+\label{sec:ch3_summary}
+
+本章では，第~\ref{ch:introduction}~章の課題~1 および課題~2 に対応し，まず同一規則の CPU／GPU 比較を行う予備実験によって精度低下の原因が GPU 計算ではなくサンプリング規則の変化にあることを示した．続いて，$2 \times 2$ 要因分析実験を通じて置換方針（単方向 vs 混在）が精度を左右する主要因（主効果 1.0917）である一方，同一正例内の重複排除は明確な精度利得をもたらさないこと（主効果 1.0011）を明らかにした．この分析に基づき，64 ビット整数鍵による GPU 常駐の既知トリプル配列，GPU 並列二分探索，固定単方向マスク，および有界マスク付き再試行を用いた提案手法（単方向・重複許容型）と重複排除版の比較手法を設計・実装した．さらに，従来手法との 3 つの仕様差異を定量観測により明確化し，RTX 3070 上で GPU 並列乱数カーネルの実際の起動を確認した．次章では，独立した 12 組のペア乱数シードの下で提案手法・従来手法・比較手法を総合的に評価し，リンク予測精度および処理段階別の計算効率を定量的に検証する．
