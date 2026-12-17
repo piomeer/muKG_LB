@@ -226,9 +226,11 @@ TransE 距离度量与采样计时条件（2026-12-10 Git 历史核实）：
 | 12-17 | 第 4 章 v1 完成（`提案手法の性能評価`，日/英/中＋4 组双语图表） | 锁定章名与去代号主次命名，完成 `ch04_outline_zh_ja_en.md`、直接从冻结 JSON（`confirmation_v1` 204 次任务＋`dataloader_bench_v1`）绘制的 4 组 300-DPI 双语图表（`fig4_1` 全体/头/尾测试 MRR 与配对区间、`fig4_2` 12 种子验证 MRR 随 Epoch 与时间曲线、`fig4_3` 6 组完整批阶段堆叠与 GPU 放大、`fig4_4` 多进程 DataLoader 强基线 vs 提案 GPU 与 2.65 s 计算下限），完成 `ch04_ja.tex`/`ch04_en.tex`/`ch04_evaluation_zh.md` 并接入 `main_ja.tex`/`main_en.tex`（全卷 10 份 TeX 校验零报错） | `ch04_outline_zh_ja_en.md`、`generate_ch04_figures.py`、`ch04_ja.tex`、`ch04_en.tex`、`ch04_evaluation_zh.md`、`main_{ja,en}.tex` |
 | 12-17 | 第 5–6 章 v1 完成（全篇 6 章初稿收口，日/英/中＋`図 5.1`） | 完成第 5 章（`考察`：3 个固定参数锚点权重 60.82%/60.12% 与 ESS 9.10→13.65 机理分析、表 5.1＋双语 300-DPI `fig5_1_softmax_weight_ess_{ja,en}.png`、RotatE 粒度对比与 3 项 GPU 设计准则、64 位键 `$|\mathcal{E}|^2|\mathcal{R}|<2^{63}$`/L2/VRAM 扩展边界及妥当性威胁）与第 6 章（`結言`：逐条回应 2 个锁定研究课题、凝练 3 项贡献与 4 项未来工作）；接入 `main_ja.tex`/`main_en.tex` 完成全篇 6 章收口（14 份 TeX 全检零报错） | `generate_ch05_figures.py`、`ch05_{ja,en}.tex`、`ch05_discussion_zh.md`、`ch06_{ja,en}.tex`、`ch06_conclusion_zh.md`、`main_{ja,en}.tex` |
 
+| 12-17 | 全篇 6 章 Overleaf PDF 编译终检通过（53 页，0 Error / 0 Warning / 0 Overfull） | 修复 Overleaf 首次编译暴露的 2 处表格超宽（表 2.2 `tab:exp_setup`、表 4.3 `tab:ch4_paired_quality`），并将 `latexmkrc` 改为 `dvipdfmx -z 1` 配合去 Alpha 通道的紧凑 8-bit PNG 上传；Overleaf 免费版顺利编译出完整 **53 页日文 PDF**（前付 10 页＋第 1–6 章 41 页＋参考文献 2 页），**0 Errors、0 LaTeX Warnings、0 Overfull `\hbox`**，目检目录、页眉、图表与 15 条参考文献排版均正常 | `latexmkrc`、`ch02_{ja,en}.tex`、`ch04_{ja,en}.tex` |
+
 ### 待办 / 开放问题
 - [x] **【实验室远程待补】运行 `python -m src.py.experiments.formal_v1.bench_dataloader_workers` 并回填结果**：已于 2026-12-17 回填全部 3 处实测数据（CPU/RAM、`DataLoader` 表 2.4、14.24% 正例级混在率）至第 2、3 章日/英/中稿。
-- [ ] **Overleaf 同步与全篇 6 章 PDF 排版终检**：将最新 `main_ja.tex`、`references.bib`、`ch01_ja.tex`–`ch06_ja.tex` 及更新后的第 3、4、5 章日文图同步至 Overleaf 编译，目检全篇目录、图表编号、表宽度与分页，无误后可打送审 Tag（如 `thesis-full-v1`）。
+- [x] **Overleaf 同步与全篇 6 章 PDF 排版终检**：已于 2026-12-17 编译通过完整 **53 页日文 PDF**（0 Errors / 0 Warnings / 0 Overfull `\hbox`）；后续确认封面个人信息（大学/研究室/导师/学号/姓名）后可打送审 Tag（如 `thesis-full-v1`）。
 - [x] **第 2 章 v1～v3 审查修订＋日本学界术语核查完成**：可同步 Overleaf 编译确认并视需要打 `thesis-ch02-v3` 标签。
 - [x] 将 `main_ja.tex`（要旨）与 `ch01_ja.tex` 的日文标点（`、。`）全量统一为研究室惯用的全角 `，．`。
 - [x] **第 1 章 v9 ＋ 第 2 章 v4.3 修订完成**：已完成第 1 章逻辑连贯性重构及第 2 章 2.5.2/2.5.3 同步，待用户审核完整 Markdown 后再决定是否编译 Overleaf PDF。
