@@ -1,6 +1,6 @@
 # 论文写作入口（所有 agent 动手前先读）
 
-> 最后更新：2026-12-17　｜　当前状态：第 1 章（緒言，v9.1）、第 2 章（知識グラフ埋め込み学習と負例サンプリング手法，v5.1）、第 3 章（サンプリング規則の要因分析と GPU 並列負例サンプリングの提案，v2.1）、第 4 章（提案手法の性能評価，v1）以及 `概要／Abstract／摘要` 均已完成三语同步与 1–4 章全套 300-DPI 图表，第 5～6 章未动笔
+> 最后更新：2026-12-17　｜　当前状态：**全篇 6 章硕士论文初稿已全部完成**（`概要／Abstract／摘要`＋第 1 章 v9.1＋第 2 章 v5.1＋第 3 章 v2.1＋第 4 章 v1＋第 5 章 v1＋第 6 章 v1，日/英/中三语同步＋12 组双语 300-DPI 图表，14 份 TeX 全检零报错）
 >
 > 本文件是论文相关决策的**唯一入口和最高优先级来源**。其他文档与本文件冲突时，以本文件为准。
 > 每次形成新的论文决策或审查结论，都要在第 3、4、5、7 节追加记录（只追加，不删除历史）。
@@ -28,6 +28,13 @@
 | [`chapters/ch04_evaluation_zh.md`](chapters/ch04_evaluation_zh.md) | 第 4 章中文逐节对照版 | ✅ 与日/英同步（v1） |
 | [`ch04_outline_zh_ja_en.md`](ch04_outline_zh_ja_en.md) | 第 4 章详细大纲（去内部代号） | ✅ 已定稿 |
 | [`scripts/generate_ch04_figures.py`](scripts/generate_ch04_figures.py) | 第 4 章 4 组日/英 300-DPI 图表生成脚本 | ✅ 最新（已视觉验收） |
+| [`overleaf/chapters/ch05_ja.tex`](overleaf/chapters/ch05_ja.tex) | **第 5 章日文稿（正本，全角 `，．`）** | ✅ 最新（v1，权重/ESS 机理＋RotatE 对比＋扩展/妥当性边界） |
+| [`overleaf/chapters/ch05_en.tex`](overleaf/chapters/ch05_en.tex) | 第 5 章英文对照 | ✅ 与日文同步（v1） |
+| [`chapters/ch05_discussion_zh.md`](chapters/ch05_discussion_zh.md) | 第 5 章中文逐节对照版 | ✅ 与日/英同步（v1） |
+| [`scripts/generate_ch05_figures.py`](scripts/generate_ch05_figures.py) | 第 5 章 1 组日/英 300-DPI 图表生成脚本 | ✅ 最新（已视觉验收） |
+| [`overleaf/chapters/ch06_ja.tex`](overleaf/chapters/ch06_ja.tex) | **第 6 章日文稿（正本，全角 `，．`）** | ✅ 最新（v1，逐条回应 2 个研究课题＋4 项未来工作） |
+| [`overleaf/chapters/ch06_en.tex`](overleaf/chapters/ch06_en.tex) | 第 6 章英文对照 | ✅ 与日文同步（v1） |
+| [`chapters/ch06_conclusion_zh.md`](chapters/ch06_conclusion_zh.md) | 第 6 章中文逐节对照版 | ✅ 与日/英同步（v1） |
 | [`terminology_glossary_zh_ja_en.md`](terminology_glossary_zh_ja_en.md) | **术语锁定表**，写任何章节都必须遵守 | ✅ 最新 |
 | [`revision_plan_and_story_v3_zh.md`](revision_plan_and_story_v3_zh.md) | 导师意见汇总、6 章结构、创新点、v3→v6 每轮修改记录 | ⚠️ 文件名写 v3，但内容已更新到 v6；**§2 中「第 1 章 4 节」和「3 个课题」已过时**，以本文件第 3 节为准 |
 | [`thesis_abstract_and_ch01_zh.md`](thesis_abstract_and_ch01_zh.md) / [`_ja_en.md`](thesis_abstract_and_ch01_ja_en.md) | 摘要＋第 1 章的 Markdown 版 | ✅ 基本同步（以 tex 为准） |
@@ -217,10 +224,11 @@ TransE 距离度量与采样计时条件（2026-12-10 Git 历史核实）：
 | 12-17 | 第 1–3 章双 AI 审稿精修（Ch1 v9.1 / Ch2 v5 / Ch3 v2）＋实验室计时脚本 | 综合 Gemini/Claude 审稿意见并严守导师 v9 与前辈体例（拒绝在第 1 章加贡献列表）：①编写供实验室远程执行的纯计时脚本 `src/py/experiments/formal_v1/bench_dataloader_workers.py`（本机未执行，采集硬件规格、`DataLoader num_workers=0,2,4,8,10` 耗时/等待时间及 1-epoch 正例级混在率）；②收严谨概要与第 1–2 章同步基线口径、消除分数正负方向与循环论证、严格区分 `既知の正しいトリプル`（评价用）与 `訓練データ内の正例（\mathcal{T}_{\mathrm{train}}）`（采样过滤用）；③第 2 章新增标准实验条件表（表 2.2，含 $\gamma=7.0, \alpha=2.0, \mathrm{lr}=5\times 10^{-4}$ 与软件栈及 CPU/RAM 占位）并在 2.4.2 与表 2.1 补充 PyKEEN 1.0、LibKGE、$\mathrm{GE}^2$（SIGMOD 2024）及 `references.bib`；④第 3 章删除图 3.1 红色 0.95 线并重绘全套日/英图 3.1–3.3（同步图 3.3 `キー`/`スロット`/`元の正例`），修正 1.09% 与 494/9,951,750 分母、统一 0.517%/0.518%、修正 $E_{\mathrm{dir}}$ 比值尺度与 $(K-1)/(2|\mathcal{E}|)$ 表述，补齐 3.2 两阶段加速拆解（2.42× 张量化 + 3.49× GPU）与 3.2/3.3 测试/验证分工，补齐 3.4 系统权衡（$\mathcal{O}(R\cdot BK\log|\mathcal{T}_{\mathrm{train}}|)$ 全量重算、40–50 MB 临时显存、`pending.any()` 同步、2.18 MB L2 缓存驻留、$\mathbf{M}_{\mathrm{orig}}$ 防御检查、fail-fast、去重版 `dim=1` 与 $\mathcal{O}(BK\log K)$），清零中式日语（`封存済み`/`鍵`/`合格済み`/`原正例`/`4 路展開`/`204 タスク`） | `bench_dataloader_workers.py`、`references.bib`、`main_{ja,en}.tex`、`ch01`–`ch03` 三语、`generate_ch03_figures.py`、`terminology_glossary_zh_ja_en.md` |
 | 12-17 | 第 2–3 章实验室实测回填（Ch2 v5.1 / Ch3 v2.1） | 拉取远端实测 `output/results/dataloader_bench_v1/summary.json`（`a288da2`）并全量回填三语正文（零占位符）：①第 2 章表 2.2 填入 `Intel Core i9-10900K (10C/20T, 3.70 GHz)`、`62.7 GiB` 主内存及 RTX 3070 `46 SM / 4 MiB L2`；②第 2 章 2.5.3 新增表 2.4（`DataLoader num_workers=0,2,4,8,10` 实测扩展曲线：预构建版在 `w=8` 以 `4.162 s` 饱和、`w=10` 微增至 `4.197 s` 且 std `0.171 s`，原版 `w=10` 仍需 `4.551 s`，相对 ~2.65 s GPU 计算下限仍有 `36.1%–41.5%` 数据等待停顿，严守第 2 章不剧透提案 GPU 数值原则，将 `2.988 s` 同会话对比登记至第 4 章素材）；③第 3 章 3.5.1 回填 1-epoch 正例级头尾混在比例 `14.24%`（38,755 / 272,115 条，平均每混在正例仅 5.6 / 150 个少数方向槽位，全局槽位仅 0.53%） | `ch02_ja.tex`、`ch02_en.tex`、`ch02_background_zh.md`、`ch03_ja.tex`、`ch03_en.tex`、`ch03_method_zh.md` |
 | 12-17 | 第 4 章 v1 完成（`提案手法の性能評価`，日/英/中＋4 组双语图表） | 锁定章名与去代号主次命名，完成 `ch04_outline_zh_ja_en.md`、直接从冻结 JSON（`confirmation_v1` 204 次任务＋`dataloader_bench_v1`）绘制的 4 组 300-DPI 双语图表（`fig4_1` 全体/头/尾测试 MRR 与配对区间、`fig4_2` 12 种子验证 MRR 随 Epoch 与时间曲线、`fig4_3` 6 组完整批阶段堆叠与 GPU 放大、`fig4_4` 多进程 DataLoader 强基线 vs 提案 GPU 与 2.65 s 计算下限），完成 `ch04_ja.tex`/`ch04_en.tex`/`ch04_evaluation_zh.md` 并接入 `main_ja.tex`/`main_en.tex`（全卷 10 份 TeX 校验零报错） | `ch04_outline_zh_ja_en.md`、`generate_ch04_figures.py`、`ch04_ja.tex`、`ch04_en.tex`、`ch04_evaluation_zh.md`、`main_{ja,en}.tex` |
+| 12-17 | 第 5–6 章 v1 完成（全篇 6 章初稿收口，日/英/中＋`図 5.1`） | 完成第 5 章（`考察`：3 个固定参数锚点权重 60.82%/60.12% 与 ESS 9.10→13.65 机理分析、表 5.1＋双语 300-DPI `fig5_1_softmax_weight_ess_{ja,en}.png`、RotatE 粒度对比与 3 项 GPU 设计准则、64 位键 `$|\mathcal{E}|^2|\mathcal{R}|<2^{63}$`/L2/VRAM 扩展边界及妥当性威胁）与第 6 章（`結言`：逐条回应 2 个锁定研究课题、凝练 3 项贡献与 4 项未来工作）；接入 `main_ja.tex`/`main_en.tex` 完成全篇 6 章收口（14 份 TeX 全检零报错） | `generate_ch05_figures.py`、`ch05_{ja,en}.tex`、`ch05_discussion_zh.md`、`ch06_{ja,en}.tex`、`ch06_conclusion_zh.md`、`main_{ja,en}.tex` |
 
 ### 待办 / 开放问题
 - [x] **【实验室远程待补】运行 `python -m src.py.experiments.formal_v1.bench_dataloader_workers` 并回填结果**：已于 2026-12-17 回填全部 3 处实测数据（CPU/RAM、`DataLoader` 表 2.4、14.24% 正例级混在率）至第 2、3 章日/英/中稿。
-- [ ] **Overleaf 同步与第 1–4 章 PDF 排版终检**：将最新 `main_ja.tex`、`references.bib`、`ch01_ja.tex`–`ch04_ja.tex` 及更新后的第 3、4 章日文图同步至 Overleaf 编译，目检表宽度与分页。
+- [ ] **Overleaf 同步与全篇 6 章 PDF 排版终检**：将最新 `main_ja.tex`、`references.bib`、`ch01_ja.tex`–`ch06_ja.tex` 及更新后的第 3、4、5 章日文图同步至 Overleaf 编译，目检全篇目录、图表编号、表宽度与分页，无误后可打送审 Tag（如 `thesis-full-v1`）。
 - [x] **第 2 章 v1～v3 审查修订＋日本学界术语核查完成**：可同步 Overleaf 编译确认并视需要打 `thesis-ch02-v3` 标签。
 - [x] 将 `main_ja.tex`（要旨）与 `ch01_ja.tex` 的日文标点（`、。`）全量统一为研究室惯用的全角 `，．`。
 - [x] **第 1 章 v9 ＋ 第 2 章 v4.3 修订完成**：已完成第 1 章逻辑连贯性重构及第 2 章 2.5.2/2.5.3 同步，待用户审核完整 Markdown 后再决定是否编译 Overleaf PDF。
@@ -229,5 +237,5 @@ TransE 距离度量与采样计时条件（2026-12-10 Git 历史核实）：
 - [x] （第 4 章写作素材）在效率评价中纳入同会话强基线对比：已写入第 4 章 4.4.3 节与图 4.4（提案 GPU `2.988 s` vs 10 核满载 `DataLoader(w=8..10)` `4.162–4.551 s`，领先 `1.39×–1.52×`，结合 ~2.65 s GPU 下限回收 `78%–82%` 理论可优化空间）。
 - [x] 第 3 章写明与 `従来手法` 的三处代码差异（见第 4 节）：①重试锁定同一方向（并讲清原实现仅少数重试样本翻转的量级差异，回应“为何传统方法未掉精度”）；②最终轮次仍严格过滤 vs 跳过过滤（定位为正确性保障并给出实测重试分布）；③行内重复策略（允许重复 vs 去重 vs `従来手法`）。
 - [x] 第 2 章写清与 RotatE 的区别（第 5 章考察中再深化对比）。
-- [ ] 第 5 章局限性补充 `int64` 键上界（`N*N*R < 2^63`）等工程边界。
+- [x] 第 5 章局限性补充 `int64` 键上界（`N*N*R < 2^63`）与 L2/VRAM 工程边界。
 - [ ] 更新或标注废弃 `thesis_outline_*.md` 与 `overleaf/README.md`（去除已删除的 `Figure 1.1`），使其与第 3 节锁定结构一致。
