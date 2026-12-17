@@ -1,6 +1,6 @@
 # 论文写作入口（所有 agent 动手前先读）
 
-> 最后更新：2026-12-17　｜　当前状态：第 1 章（緒言，v9.1）、第 2 章（知識グラフ埋め込み学習と負例サンプリング手法，v5）、第 3 章（サンプリング規則の要因分析と GPU 並列負例サンプリングの提案，v2）以及 `概要／Abstract／摘要` 已按 Gemini/Claude 双审意见完成精修与同步（保留实验室实机 CPU/RAM、`DataLoader` 多 worker 计时及 1-epoch 混在正例比例待填位），第 4～6 章未动笔
+> 最后更新：2026-12-17　｜　当前状态：第 1 章（緒言，v9.1）、第 2 章（知識グラフ埋め込み学習と負例サンプリング手法，v5.1）、第 3 章（サンプリング規則の要因分析と GPU 並列負例サンプリングの提案，v2.1）以及 `概要／Abstract／摘要` 已按 Gemini/Claude 双审意见完成精修，并已将实验室实机 `dataloader_bench_v1` 全部实测结果回填完毕（零占位符），第 4～6 章未动笔
 >
 > 本文件是论文相关决策的**唯一入口和最高优先级来源**。其他文档与本文件冲突时，以本文件为准。
 > 每次形成新的论文决策或审查结论，都要在第 3、4、5、7 节追加记录（只追加，不删除历史）。
@@ -11,16 +11,16 @@
 
 | 文件 | 用途 | 状态 |
 | :--- | :--- | :--- |
-| [`overleaf/chapters/ch01_ja.tex`](overleaf/chapters/ch01_ja.tex) | **第 1 章日文定稿（正本，全角 `，．`）** | ✅ 最新（v9，逻辑链重构＋全章未铺垫概念排查） |
-| [`overleaf/chapters/ch01_en.tex`](overleaf/chapters/ch01_en.tex) | 第 1 章英文对照 | ✅ 与日文同步（v9） |
-| [`overleaf/chapters/ch02_ja.tex`](overleaf/chapters/ch02_ja.tex) | **第 2 章日文稿（正本，全角 `，．`）** | ✅ 最新（v4.3，2.5.2 补全无重试单侧生成＋2.5.3 去具体化） |
-| [`overleaf/chapters/ch02_en.tex`](overleaf/chapters/ch02_en.tex) | 第 2 章英文对照 | ✅ 与日文同步（v4.3） |
-| [`chapters/ch02_background_zh.md`](chapters/ch02_background_zh.md) | 第 2 章中文逐节对照版 | ✅ 与日/英同步（v4.3） |
+| [`overleaf/chapters/ch01_ja.tex`](overleaf/chapters/ch01_ja.tex) | **第 1 章日文定稿（正本，全角 `，．`）** | ✅ 最新（v9.1，逻辑链重构＋双审精修） |
+| [`overleaf/chapters/ch01_en.tex`](overleaf/chapters/ch01_en.tex) | 第 1 章英文对照 | ✅ 与日文同步（v9.1） |
+| [`overleaf/chapters/ch02_ja.tex`](overleaf/chapters/ch02_ja.tex) | **第 2 章日文稿（正本，全角 `，．`）** | ✅ 最新（v5.1，含实验环境表、PyKEEN/LibKGE/$\mathrm{GE}^2$ 与 DataLoader 多 worker 实测表） |
+| [`overleaf/chapters/ch02_en.tex`](overleaf/chapters/ch02_en.tex) | 第 2 章英文对照 | ✅ 与日文同步（v5.1） |
+| [`chapters/ch02_background_zh.md`](chapters/ch02_background_zh.md) | 第 2 章中文逐节对照版 | ✅ 与日/英同步（v5.1） |
 | [`ch02_outline_zh_ja_en.md`](ch02_outline_zh_ja_en.md) | 第 2 章详细大纲（参考前辈论文格式） | ✅ 已定稿 |
 | [`scripts/generate_ch02_figures.py`](scripts/generate_ch02_figures.py) | 第 2 章 4 组日/英 300-DPI 图表生成脚本 | ✅ 最新（已视觉验收） |
-| [`overleaf/chapters/ch03_ja.tex`](overleaf/chapters/ch03_ja.tex) | **第 3 章日文稿（正本，全角 `，．`）** | ✅ 最新（v1，已去内部代号＋含 1-epoch 诊断） |
-| [`overleaf/chapters/ch03_en.tex`](overleaf/chapters/ch03_en.tex) | 第 3 章英文对照 | ✅ 与日文同步（v1） |
-| [`chapters/ch03_method_zh.md`](chapters/ch03_method_zh.md) | 第 3 章中文逐节对照版 | ✅ 与日/英同步（v1） |
+| [`overleaf/chapters/ch03_ja.tex`](overleaf/chapters/ch03_ja.tex) | **第 3 章日文稿（正本，全角 `，．`）** | ✅ 最新（v2.1，双审精修＋系统权衡＋14.24% 混在正例实测） |
+| [`overleaf/chapters/ch03_en.tex`](overleaf/chapters/ch03_en.tex) | 第 3 章英文对照 | ✅ 与日文同步（v2.1） |
+| [`chapters/ch03_method_zh.md`](chapters/ch03_method_zh.md) | 第 3 章中文逐节对照版 | ✅ 与日/英同步（v2.1） |
 | [`ch03_outline_zh_ja_en.md`](ch03_outline_zh_ja_en.md) | 第 3 章详细大纲（去内部代号） | ✅ 已定稿 |
 | [`scripts/generate_ch03_figures.py`](scripts/generate_ch03_figures.py) | 第 3 章 3 组日/英 300-DPI 图表生成脚本 | ✅ 最新（已视觉验收） |
 | [`terminology_glossary_zh_ja_en.md`](terminology_glossary_zh_ja_en.md) | **术语锁定表**，写任何章节都必须遵守 | ✅ 最新 |
@@ -142,6 +142,11 @@ TransE 距离度量与采样计时条件（2026-12-10 Git 历史核实）：
 - **显式拒绝原正例**：`unchanged = (out == pos[:,None,:]).all(-1)`，确保不会将原正例本身当作负例。
 - **整数键上界前提**：编码要求 `entities * entities * relations < 2^63`（第 5 章讨论适用范围/超大规模图谱扩展时应客观提及）。
 - **GPU 底层核函数验证**：`torch.randint` 路由至 PyTorch CUDA `distribution_elementwise_grid_stride_kernel`（`curand4` + `unroll=4`，仅负责填满候选张量，过滤由后续 `torch.where` + `torch.searchsorted` 完成），详见证据文档 `kernel_confidence_outline.md`、`neg_id_generation_presentation_guide.md`。
+- **实验室实机硬件与 `DataLoader` 多进程扩展基准（2026-12-17，`output/results/dataloader_bench_v1/summary.json`，提交 `a288da2`）**：
+  - 硬件：`Intel Core i9-10900K @ 3.70GHz`（10 物理核 / 20 逻辑核）、`62.7 GiB` 主内存、`NVIDIA GeForce RTX 3070`（8,192 MiB VRAM，46 SM，4 MiB L2，驱动 550.67）。
+  - `DataLoader` 3 轮均值（1 轮预热后）：预构建集合版 `w=0: 25.911 s (等待 23.172 s, 89.43%)` → `w=2: 11.970 s (77.80%)` → `w=4: 6.760 s (60.68%)` → `w=8: 4.162 s (1.501 s, 36.06%，饱和)` → `w=10: 4.197 s (1.537 s, 36.62%, std 0.171 s)`；原版 `raw_collate` `w=0: 27.366 s (89.99%)` → `w=4: 7.448 s (64.34%)` → `w=10: 4.551 s (1.887 s, 41.46%)`；GPU 前向/反向/Adam 下限恒定约 `2.65 s/epoch`。
+  - 同会话提案 GPU（`M10-GPU`，`w=0`）：`2.988 s/epoch`（std `0.005 s`），相对默认 `w=0` 快 `8.67×–9.16×`，相对 10 核满载 `w=8..10` 仍快 `1.39×–1.52×`（吃掉阿姆达尔理论可优化空间的 `78%–82%`，免除多进程 CPU/RAM/IPC 开销；第 2 章严守不剧透原则仅写 CPU 多进程瓶颈，提案 GPU 对比留待第 4 章展开）。
+  - `CPUSampler` 1-epoch 正例级混在（`seed=501`）：`38,755 / 272,115 = 14.24%` 正例出现头尾混在，但平均每条混在正例仅 `5.6 / 150` 个少数方向槽位，全局少数方向槽位仍仅 `217,056 / 40,817,250 = 0.53%`。
 
 ---
 
@@ -205,15 +210,17 @@ TransE 距离度量与采样计时条件（2026-12-10 Git 历史核实）：
 | 12-13 | `概要／Abstract／摘要` 与 v9 及方案 A 对齐 | 同步改写 `main_ja.tex`、`main_en.tex` 及两份第 1 章 Markdown 中的 `概要／Abstract／摘要`：移除 `C1` 与 `M10`/`M11` 等内部代号，将 75+75 重塑为分离执行环境（CPU→GPU）与采样规则影响的预备对比实验，并将提案手法表述与第 1 章 v9 对齐 | `main_ja.tex`、`main_en.tex`、`thesis_abstract_and_ch01_*.md` |
 | 12-15 | 第 3 章 v1 完成（日/英/中＋3 组双语图表＋1-epoch 诊断） | 按确认决策 `1A/2A/3A/4` 完成第 3 章大纲、`generate_ch03_figures.py`（6 张 300-DPI 图表，均通过视觉验收）、`ch03_ja.tex`/`ch03_en.tex`/`ch03_method_zh.md` 并接入 `main_ja.tex`/`main_en.tex`；补充 1-epoch 采样行为统计（传统手法 0.53% 反方向槽位、提案手法 6～10 轮收敛）并更新术语表 | `ch03_outline_zh_ja_en.md`、`ch03_ja.tex`、`ch03_en.tex`、`ch03_method_zh.md`、`terminology_glossary_zh_ja_en.md` |
 | 12-17 | 第 1–3 章双 AI 审稿精修（Ch1 v9.1 / Ch2 v5 / Ch3 v2）＋实验室计时脚本 | 综合 Gemini/Claude 审稿意见并严守导师 v9 与前辈体例（拒绝在第 1 章加贡献列表）：①编写供实验室远程执行的纯计时脚本 `src/py/experiments/formal_v1/bench_dataloader_workers.py`（本机未执行，采集硬件规格、`DataLoader num_workers=0,2,4,8,10` 耗时/等待时间及 1-epoch 正例级混在率）；②收严谨概要与第 1–2 章同步基线口径、消除分数正负方向与循环论证、严格区分 `既知の正しいトリプル`（评价用）与 `訓練データ内の正例（\mathcal{T}_{\mathrm{train}}）`（采样过滤用）；③第 2 章新增标准实验条件表（表 2.2，含 $\gamma=7.0, \alpha=2.0, \mathrm{lr}=5\times 10^{-4}$ 与软件栈及 CPU/RAM 占位）并在 2.4.2 与表 2.1 补充 PyKEEN 1.0、LibKGE、$\mathrm{GE}^2$（SIGMOD 2024）及 `references.bib`；④第 3 章删除图 3.1 红色 0.95 线并重绘全套日/英图 3.1–3.3（同步图 3.3 `キー`/`スロット`/`元の正例`），修正 1.09% 与 494/9,951,750 分母、统一 0.517%/0.518%、修正 $E_{\mathrm{dir}}$ 比值尺度与 $(K-1)/(2|\mathcal{E}|)$ 表述，补齐 3.2 两阶段加速拆解（2.42× 张量化 + 3.49× GPU）与 3.2/3.3 测试/验证分工，补齐 3.4 系统权衡（$\mathcal{O}(R\cdot BK\log|\mathcal{T}_{\mathrm{train}}|)$ 全量重算、40–50 MB 临时显存、`pending.any()` 同步、2.18 MB L2 缓存驻留、$\mathbf{M}_{\mathrm{orig}}$ 防御检查、fail-fast、去重版 `dim=1` 与 $\mathcal{O}(BK\log K)$），清零中式日语（`封存済み`/`鍵`/`合格済み`/`原正例`/`4 路展開`/`204 タスク`） | `bench_dataloader_workers.py`、`references.bib`、`main_{ja,en}.tex`、`ch01`–`ch03` 三语、`generate_ch03_figures.py`、`terminology_glossary_zh_ja_en.md` |
+| 12-17 | 第 2–3 章实验室实测回填（Ch2 v5.1 / Ch3 v2.1） | 拉取远端实测 `output/results/dataloader_bench_v1/summary.json`（`a288da2`）并全量回填三语正文（零占位符）：①第 2 章表 2.2 填入 `Intel Core i9-10900K (10C/20T, 3.70 GHz)`、`62.7 GiB` 主内存及 RTX 3070 `46 SM / 4 MiB L2`；②第 2 章 2.5.3 新增表 2.4（`DataLoader num_workers=0,2,4,8,10` 实测扩展曲线：预构建版在 `w=8` 以 `4.162 s` 饱和、`w=10` 微增至 `4.197 s` 且 std `0.171 s`，原版 `w=10` 仍需 `4.551 s`，相对 ~2.65 s GPU 计算下限仍有 `36.1%–41.5%` 数据等待停顿，严守第 2 章不剧透提案 GPU 数值原则，将 `2.988 s` 同会话对比登记至第 4 章素材）；③第 3 章 3.5.1 回填 1-epoch 正例级头尾混在比例 `14.24%`（38,755 / 272,115 条，平均每混在正例仅 5.6 / 150 个少数方向槽位，全局槽位仅 0.53%） | `ch02_ja.tex`、`ch02_en.tex`、`ch02_background_zh.md`、`ch03_ja.tex`、`ch03_en.tex`、`ch03_method_zh.md` |
 
 ### 待办 / 开放问题
-- [ ] **【实验室远程待补】运行 `python -m src.py.experiments.formal_v1.bench_dataloader_workers` 并回填结果**：将 `output/results/dataloader_bench_v1/summary.json` 中的 ① CPU 型号/核数/内存容量（填入第 2 章表 2.2）、② `DataLoader(num_workers=0,2,4,8,10)` 耗时与等待时间（填入第 2 章 2.5.3）、③ 1-epoch 正例级头尾混在比例（填入第 3 章 3.5.1）更新到日/英/中稿并视需要同步 Overleaf 编译终检。
+- [x] **【实验室远程待补】运行 `python -m src.py.experiments.formal_v1.bench_dataloader_workers` 并回填结果**：已于 2026-12-17 回填全部 3 处实测数据（CPU/RAM、`DataLoader` 表 2.4、14.24% 正例级混在率）至第 2、3 章日/英/中稿。
+- [ ] **Overleaf 同步与第 1–3 章 PDF 排版终检**：将最新 `main_ja.tex`、`references.bib`、`ch01_ja.tex`–`ch03_ja.tex` 及更新后的 3 张第 3 章日文图同步至 Overleaf 编译，目检表 2.1（9 行）、表 2.2、表 2.4 与算法 3.1 宽度。
 - [x] **第 2 章 v1～v3 审查修订＋日本学界术语核查完成**：可同步 Overleaf 编译确认并视需要打 `thesis-ch02-v3` 标签。
 - [x] 将 `main_ja.tex`（要旨）与 `ch01_ja.tex` 的日文标点（`、。`）全量统一为研究室惯用的全角 `，．`。
 - [x] **第 1 章 v9 ＋ 第 2 章 v4.3 修订完成**：已完成第 1 章逻辑连贯性重构及第 2 章 2.5.2/2.5.3 同步，待用户审核完整 Markdown 后再决定是否编译 Overleaf PDF。
 - [x] **锁定第 3 章「75+75 头尾混在」动机与 C1 边界（方案 A）**：定位为回应课题 1 的均等无分支 CPU/GPU 对照方案；第 3 章正文不展开 C1 仅尾原型（见 §3.8）。
 - [x] **将 `概要／Abstract／摘要` 对齐至 v9 与方案 A**：已移除 `C1`、`M10`、`M11` 内部代号，75+75 已重塑为分离硬件与规则影响的预备对照。
-- [ ] （答辩/第 4、5 章预案）回应「原版 µKG 用 `DataLoader` 多 worker 预取能否掩盖 414 ms」：即使 10 进程理想并行仍需约 41.5 ms（接近 GPU 总计算 49.4 ms）且伴随 IPC/内存拷贝开销，无法消除 CPU 采样瓶颈。
+- [ ] （第 4 章写作素材）在效率评价中纳入同会话强基线对比：提案 GPU（`2.988 s`, std `0.005 s`, `w=0`）相对 10 核 i9-10900K 满载 `DataLoader(w=8..10)`（`4.162–4.551 s`）仍提速 `1.39×–1.52×`，结合 ~2.65 s GPU 计算下限（阿姆达尔定律）吃掉约 `78%–82%` 全部理论可优化等待时间并释放主机多核/内存开销。
 - [x] 第 3 章写明与 `従来手法` 的三处代码差异（见第 4 节）：①重试锁定同一方向（并讲清原实现仅少数重试样本翻转的量级差异，回应“为何传统方法未掉精度”）；②最终轮次仍严格过滤 vs 跳过过滤（定位为正确性保障并给出实测重试分布）；③行内重复策略（允许重复 vs 去重 vs `従来手法`）。
 - [x] 第 2 章写清与 RotatE 的区别（第 5 章考察中再深化对比）。
 - [ ] 第 5 章局限性补充 `int64` 键上界（`N*N*R < 2^63`）等工程边界。
