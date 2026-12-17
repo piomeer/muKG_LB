@@ -1,0 +1,231 @@
+{
+  "timestamp_unix": 1797510108.2485664,
+  "config": {
+    "data_dir": "src/py/data/FB15K237",
+    "batch_size": 5000,
+    "negatives": 150,
+    "dim": 250,
+    "margin": 7.0,
+    "adv": 2.0,
+    "lr": 0.0005,
+    "warmup_epochs": 1,
+    "timed_epochs": 3,
+    "torch_threads": 10,
+    "seed": 501,
+    "device": "cuda"
+  },
+  "system_info": {
+    "os_platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.31",
+    "cpu_model": "Intel(R) Core(TM) i9-10900K CPU @ 3.70GHz",
+    "physical_cores": 10,
+    "logical_cores": 20,
+    "ram_total_gib": 62.7,
+    "python": "3.13.12",
+    "torch": "2.7.1+cu118",
+    "cuda_runtime": "11.8",
+    "torch_num_threads": 10,
+    "torch_num_interop_threads": 10,
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 3070",
+      "vram_mib": 7964,
+      "sm_count": 46,
+      "l2_cache_bytes": 4194304,
+      "nvidia_smi": "550.67, 8192"
+    }
+  },
+  "dataloader_clean_set": [
+    {
+      "mode": "mukg_clean_set",
+      "num_workers": 0,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        25.926445768214762,
+        25.90329890139401,
+        25.903084331192076
+      ],
+      "epoch_total_mean_s": 25.91094300026695,
+      "epoch_total_std_s": 0.013426219520985425,
+      "data_wait_s": [
+        23.186974364332855,
+        23.16420221608132,
+        23.16416704747826
+      ],
+      "data_wait_mean_s": 23.171781209297478,
+      "data_wait_share_pct": 89.42855228796091,
+      "host_submit_step_mean_s": 2.7390127206842103
+    },
+    {
+      "mode": "mukg_clean_set",
+      "num_workers": 2,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        12.027800670824945,
+        11.985318236984313,
+        11.895451250486076
+      ],
+      "epoch_total_mean_s": 11.969523386098444,
+      "epoch_total_std_s": 0.0675736653726048,
+      "data_wait_s": [
+        9.375155591405928,
+        9.334730750881135,
+        9.228061866015196
+      ],
+      "data_wait_mean_s": 9.31264940276742,
+      "data_wait_share_pct": 77.80300937949833,
+      "host_submit_step_mean_s": 2.6488626565163336
+    },
+    {
+      "mode": "mukg_clean_set",
+      "num_workers": 4,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        6.758210359141231,
+        6.7657404243946075,
+        6.7560880882665515
+      ],
+      "epoch_total_mean_s": 6.760012957267463,
+      "epoch_total_std_s": 0.005072368104324354,
+      "data_wait_s": [
+        4.101526215672493,
+        4.107500832527876,
+        4.096456398256123
+      ],
+      "data_wait_mean_s": 4.101827815485497,
+      "data_wait_share_pct": 60.67780996004985,
+      "host_submit_step_mean_s": 2.6484744933744273
+    },
+    {
+      "mode": "mukg_clean_set",
+      "num_workers": 8,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        4.232603445649147,
+        4.13493522349745,
+        4.117162355221808
+      ],
+      "epoch_total_mean_s": 4.161567008122802,
+      "epoch_total_std_s": 0.06215786598662794,
+      "data_wait_s": [
+        1.5700376201421022,
+        1.4741965355351567,
+        1.4578179512172937
+      ],
+      "data_wait_mean_s": 1.5006840356315176,
+      "data_wait_share_pct": 36.06055201568041,
+      "host_submit_step_mean_s": 2.6505801351740956
+    },
+    {
+      "mode": "mukg_clean_set",
+      "num_workers": 10,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        4.290969953872263,
+        4.3002838315442204,
+        3.9989430932328105
+      ],
+      "epoch_total_mean_s": 4.196732292883098,
+      "epoch_total_std_s": 0.17135376477640651,
+      "data_wait_s": [
+        1.6278431406244636,
+        1.6426213812083006,
+        1.3395384009927511
+      ],
+      "data_wait_mean_s": 1.5366676409418385,
+      "data_wait_share_pct": 36.61581282055446,
+      "host_submit_step_mean_s": 2.650159341904024
+    }
+  ],
+  "dataloader_raw_collate": [
+    {
+      "mode": "mukg_raw_collate",
+      "num_workers": 0,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        27.23983043525368,
+        27.455957133322954,
+        27.401287498883903
+      ],
+      "epoch_total_mean_s": 27.36569168915351,
+      "epoch_total_std_s": 0.11237430158783396,
+      "data_wait_s": [
+        24.499750423245132,
+        24.716263260692358,
+        24.661286817863584
+      ],
+      "data_wait_mean_s": 24.625766833933692,
+      "data_wait_share_pct": 89.98773761561526,
+      "host_submit_step_mean_s": 2.7397907047222056
+    },
+    {
+      "mode": "mukg_raw_collate",
+      "num_workers": 4,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        7.392579024657607,
+        7.548044037073851,
+        7.40202388074249
+      ],
+      "epoch_total_mean_s": 7.447548980824649,
+      "epoch_total_std_s": 0.08715929998866236,
+      "data_wait_s": [
+        4.737148469313979,
+        4.891711660660803,
+        4.746009858325124
+      ],
+      "data_wait_mean_s": 4.791623329433302,
+      "data_wait_share_pct": 64.33825869115314,
+      "host_submit_step_mean_s": 2.64718266017735
+    },
+    {
+      "mode": "mukg_raw_collate",
+      "num_workers": 10,
+      "warmup_epochs": 1,
+      "timed_epochs": 3,
+      "epoch_total_s": [
+        4.648152590729296,
+        4.560240300372243,
+        4.4457741947844625
+      ],
+      "epoch_total_mean_s": 4.551389028628667,
+      "epoch_total_std_s": 0.10147912369009669,
+      "data_wait_s": [
+        1.9853209722787142,
+        1.8956243004649878,
+        1.7796819061040878
+      ],
+      "data_wait_mean_s": 1.8868757262825966,
+      "data_wait_share_pct": 41.45714010413019,
+      "host_submit_step_mean_s": 2.65348598609368
+    }
+  ],
+  "proposed_gpu": {
+    "mode": "proposed_M10_gpu",
+    "warmup_epochs": 1,
+    "timed_epochs": 3,
+    "epoch_total_s": [
+      2.9927048636600375,
+      2.982424918562174,
+      2.990032348781824
+    ],
+    "epoch_total_mean_s": 2.988387377001345,
+    "epoch_total_std_s": 0.0053337385502761495
+  },
+  "cpu_sampler_positive_mixing": {
+    "seed": 501,
+    "total_positives": 272115,
+    "mixed_positives": 38755,
+    "mixed_positive_pct": 14.242140271576355,
+    "total_slots": 40817250,
+    "head_slots": 20224130,
+    "tail_slots": 20593120,
+    "minority_direction_slots": 217056,
+    "minority_direction_slot_pct": 0.5317751685868107
+  }
+}
