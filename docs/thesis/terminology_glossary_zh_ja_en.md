@@ -123,3 +123,7 @@
 | Grid-Stride Loop | **グリッドストライド・ループ** | Grid-Stride Loop | 仅在 3.5.2 GPU 内核验证中简要使用。 |
 | 预备实验组名（去 `A/B/C`） | **従来手法（CPU）**／**混在規則（CPU）**／**混在規則（GPU）** | Conventional (CPU) / Mixed-Rule (CPU) / Mixed-Rule (GPU) | 正文禁用 `A/B/C`、`C1` 代号。 |
 | 要因与提案组名（去 `M00`–`M11`） | **混在・重複許容**／**混在・重複排除**／**単方向・重複許容（提案手法）**／**単方向・重複排除（比較手法）** | Mixed-Dup / Mixed-Uniq / Single-Dup (Proposed) / Single-Uniq (Deduplicated) | 正文禁用 `M00`/`M01`/`M10`/`M11` 代号。 |
+| 评价用 vs 采样过滤用正例（2026-12-17 严格区分） | 评价用：**既知の正しいトリプル**；采样过滤用：**訓練データ内の正例（$\mathcal{T}_{\mathrm{train}}$）** | Evaluation: known true triples; Training filter: training positives ($\mathcal{T}_{\mathrm{train}}$) | 严禁在训练期负例过滤语境使用 `既知の正しいトリプル`，消除测试集泄漏歧义。 |
+| 64 位整数检索键 / 排序数组 | **64 ビット整数キー**／**昇順にソートされた訓練正例キー配列** | 64-bit integer key / sorted training-positive key array | 禁用中式/密码学向的 `整数鍵`、`昇順既知鍵配列`。 |
+| 已确定槽位 / 原正例 / 原 $\mu$KG | **確定済みスロット**／**元の正例**／**元の $\mu$KG** | settled slots / original positive / original $\mu$KG | 禁用 `合格済み`、`原正例`、`原 $\mu$KG`、`槽`。 |
+| 4 路展开 / 已封存记录 / 204 次运行 | **アンロール係数 4**／**事前に取得・保存した観測記録**／**計 204 回の独立した学習・評価実行** | unroll factor 4 / saved observation log / 204 independent training and evaluation runs | 禁用 `4 路展開型`、`封存済み`、`204 タスク`、`1 端選択`。 |

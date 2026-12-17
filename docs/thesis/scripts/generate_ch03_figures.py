@@ -45,7 +45,6 @@ def make_fig3_1(lang: str):
             "混在規則（CPU）\n／従来手法（CPU）",
             "混在規則（GPU）\n／混在規則（CPU）",
         ]
-        ref_095 = "参照水準 0.95"
     else:
         groups = ["Conventional (CPU)", "Mixed-Rule (CPU)", "Mixed-Rule (GPU)"]
         categories = ["Overall", "Head", "Tail"]
@@ -58,7 +57,6 @@ def make_fig3_1(lang: str):
             "Mixed-Rule (CPU)\n/ Conventional (CPU)",
             "Mixed-Rule (GPU)\n/ Mixed-Rule (CPU)",
         ]
-        ref_095 = "0.95 reference"
 
     vals = np.array([
         [0.319112, 0.226376, 0.411848],
@@ -97,8 +95,6 @@ def make_fig3_1(lang: str):
     y_pos = np.array([2, 1, 0])
 
     ax2.axvline(1.0, color="#64748B", linestyle="--", linewidth=1.1, zorder=1)
-    ax2.axvline(0.95, color="#DC2626", linestyle=":", linewidth=1.2, zorder=1)
-    ax2.text(0.9515, 2.42, ref_095, fontproperties=fp(lang, 7.8), color="#DC2626", va="center")
 
     for yp, r, lo, hi, col in zip(y_pos, ratios, ci_lo, ci_hi, pt_colors):
         ax2.errorbar(
@@ -142,7 +138,7 @@ def make_fig3_2(lang: str):
         categories = ["全体", "頭側予測", "尾側予測"]
         ax1_title = "(a) 2×2 要因分析における最良検証 MRR（3 シード平均）"
         ax1_ylabel = "最良検証 MRR"
-        ax2_title = "(b) 対数比尺度での主効果・交互作用（95% 信頼区間）"
+        ax2_title = "(b) 主効果・交互作用の幾何平均比（95% 信頼区間）"
         ax2_xlabel = "効果比（幾何平均比）"
         eff_labels = [
             "置換方針の主効果\n（単方向／混在）",
@@ -159,7 +155,7 @@ def make_fig3_2(lang: str):
         categories = ["Overall", "Head", "Tail"]
         ax1_title = "(a) Best Validation MRR in 2x2 Ablation (3-Seed Mean)"
         ax1_ylabel = "Best Validation MRR"
-        ax2_title = "(b) Log-Ratio Main Effects and Interaction (95% CI)"
+        ax2_title = "(b) Main Effects and Interaction Ratios (95% CI)"
         ax2_xlabel = "Effect Ratio (Geometric Mean)"
         eff_labels = [
             "Replacement Policy\n(Single / Mixed)",
@@ -242,17 +238,17 @@ def make_fig3_3(lang: str):
         title = "提案手法における GPU 並列負例サンプリングの処理フロー"
         gpu_banner = "GPU デバイスメモリ上のテンソル演算（正例バッチ B 件を一括処理）"
         in_lbl = "正例ミニバッチ\n[B, 3]"
-        ktrain_lbl = "GPU 常駐ソート済み\n配列 K_train\n(int64 鍵，約 2.18 MB)"
+        ktrain_lbl = "GPU 常駐ソート済み\n配列 K_train\n(int64 キー，約 2.18 MB)"
         s1_t = "1. 単方向マスク決定"
         s1_b = "各正例 i に頭/尾を確率 0.5 で\n1 つ選び [B, K] に拡張\n（全再試行ラウンドで固定）"
         s2_t = "2. 並列候補生成・マスク更新"
-        s2_b = "一様乱数 [B, K] を生成し\npending マスクが真の槽のみ\n候補で上書き（torch.where）"
+        s2_b = "一様乱数 [B, K] を生成し\npending マスクが真のスロットのみ\n候補で上書き（torch.where）"
         s3_t = "3. 二分探索による厳密判定"
-        s3_b = "int64 鍵 (h|R|+r)|E|+t を計算\nK_train を並列二分探索し\n衝突および原正例一致を検出"
+        s3_b = "int64 キー (h|R|+r)|E|+t を計算\nK_train を並列二分探索し\n衝突および元の正例一致を検出"
         s4_t = "4. 終了判定（単一スカラー）"
-        s4_b = "未確定槽が\n残存？"
+        s4_b = "未確定スロットが\n残存？"
         retry_lbl = "あり（round < 64）：マスク更新し再試行"
-        done_lbl = "なし（全槽確定）：\n負例テンソル [B, K, 3] 出力"
+        done_lbl = "なし（全スロット確定）：\n負例テンソル [B, K, 3] 出力"
         err_lbl = "上限 64 回到達時：\n明示的エラー\n（無検証出力なし）"
         ext_lbl = "重複排除版（比較手法）の追加処理：事前容量検証 ＋ 各ラウンドでの 2 段階安定ソートによる重複検出"
     else:

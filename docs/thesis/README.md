@@ -1,6 +1,6 @@
 # 论文写作入口（所有 agent 动手前先读）
 
-> 最后更新：2026-12-15　｜　当前状态：第 1 章（緒言，v9）、第 2 章（知識グラフ埋め込み学習と負例サンプリング手法，v4.3）、第 3 章（サンプリング規則の要因分析と GPU 並列負例サンプリングの提案，v1）以及 `概要／Abstract／摘要` 已全部对齐，第 4～6 章未动笔
+> 最后更新：2026-12-17　｜　当前状态：第 1 章（緒言，v9.1）、第 2 章（知識グラフ埋め込み学習と負例サンプリング手法，v5）、第 3 章（サンプリング規則の要因分析と GPU 並列負例サンプリングの提案，v2）以及 `概要／Abstract／摘要` 已按 Gemini/Claude 双审意见完成精修与同步（保留实验室实机 CPU/RAM、`DataLoader` 多 worker 计时及 1-epoch 混在正例比例待填位），第 4～6 章未动笔
 >
 > 本文件是论文相关决策的**唯一入口和最高优先级来源**。其他文档与本文件冲突时，以本文件为准。
 > 每次形成新的论文决策或审查结论，都要在第 3、4、5、7 节追加记录（只追加，不删除历史）。
@@ -204,8 +204,10 @@ TransE 距离度量与采样计时条件（2026-12-10 Git 历史核实）：
 | 12-13 | 第 3 章动机锁定（方案 A） | 确认第 3 章「75+75（A/B/C）」严格按 11-06 事实与课题 1 对照动机撰写（保证头尾数量均等、无分支、便于构建同一规则 CPU/GPU 严格对照），**第 3 章正文不再展开协议不可比的 C1 仅尾原型** | 本文件 §3.8 |
 | 12-13 | `概要／Abstract／摘要` 与 v9 及方案 A 对齐 | 同步改写 `main_ja.tex`、`main_en.tex` 及两份第 1 章 Markdown 中的 `概要／Abstract／摘要`：移除 `C1` 与 `M10`/`M11` 等内部代号，将 75+75 重塑为分离执行环境（CPU→GPU）与采样规则影响的预备对比实验，并将提案手法表述与第 1 章 v9 对齐 | `main_ja.tex`、`main_en.tex`、`thesis_abstract_and_ch01_*.md` |
 | 12-15 | 第 3 章 v1 完成（日/英/中＋3 组双语图表＋1-epoch 诊断） | 按确认决策 `1A/2A/3A/4` 完成第 3 章大纲、`generate_ch03_figures.py`（6 张 300-DPI 图表，均通过视觉验收）、`ch03_ja.tex`/`ch03_en.tex`/`ch03_method_zh.md` 并接入 `main_ja.tex`/`main_en.tex`；补充 1-epoch 采样行为统计（传统手法 0.53% 反方向槽位、提案手法 6～10 轮收敛）并更新术语表 | `ch03_outline_zh_ja_en.md`、`ch03_ja.tex`、`ch03_en.tex`、`ch03_method_zh.md`、`terminology_glossary_zh_ja_en.md` |
+| 12-17 | 第 1–3 章双 AI 审稿精修（Ch1 v9.1 / Ch2 v5 / Ch3 v2）＋实验室计时脚本 | 综合 Gemini/Claude 审稿意见并严守导师 v9 与前辈体例（拒绝在第 1 章加贡献列表）：①编写供实验室远程执行的纯计时脚本 `src/py/experiments/formal_v1/bench_dataloader_workers.py`（本机未执行，采集硬件规格、`DataLoader num_workers=0,2,4,8,10` 耗时/等待时间及 1-epoch 正例级混在率）；②收严谨概要与第 1–2 章同步基线口径、消除分数正负方向与循环论证、严格区分 `既知の正しいトリプル`（评价用）与 `訓練データ内の正例（\mathcal{T}_{\mathrm{train}}）`（采样过滤用）；③第 2 章新增标准实验条件表（表 2.2，含 $\gamma=7.0, \alpha=2.0, \mathrm{lr}=5\times 10^{-4}$ 与软件栈及 CPU/RAM 占位）并在 2.4.2 与表 2.1 补充 PyKEEN 1.0、LibKGE、$\mathrm{GE}^2$（SIGMOD 2024）及 `references.bib`；④第 3 章删除图 3.1 红色 0.95 线并重绘全套日/英图 3.1–3.3（同步图 3.3 `キー`/`スロット`/`元の正例`），修正 1.09% 与 494/9,951,750 分母、统一 0.517%/0.518%、修正 $E_{\mathrm{dir}}$ 比值尺度与 $(K-1)/(2|\mathcal{E}|)$ 表述，补齐 3.2 两阶段加速拆解（2.42× 张量化 + 3.49× GPU）与 3.2/3.3 测试/验证分工，补齐 3.4 系统权衡（$\mathcal{O}(R\cdot BK\log|\mathcal{T}_{\mathrm{train}}|)$ 全量重算、40–50 MB 临时显存、`pending.any()` 同步、2.18 MB L2 缓存驻留、$\mathbf{M}_{\mathrm{orig}}$ 防御检查、fail-fast、去重版 `dim=1` 与 $\mathcal{O}(BK\log K)$），清零中式日语（`封存済み`/`鍵`/`合格済み`/`原正例`/`4 路展開`/`204 タスク`） | `bench_dataloader_workers.py`、`references.bib`、`main_{ja,en}.tex`、`ch01`–`ch03` 三语、`generate_ch03_figures.py`、`terminology_glossary_zh_ja_en.md` |
 
 ### 待办 / 开放问题
+- [ ] **【实验室远程待补】运行 `python -m src.py.experiments.formal_v1.bench_dataloader_workers` 并回填结果**：将 `output/results/dataloader_bench_v1/summary.json` 中的 ① CPU 型号/核数/内存容量（填入第 2 章表 2.2）、② `DataLoader(num_workers=0,2,4,8,10)` 耗时与等待时间（填入第 2 章 2.5.3）、③ 1-epoch 正例级头尾混在比例（填入第 3 章 3.5.1）更新到日/英/中稿并视需要同步 Overleaf 编译终检。
 - [x] **第 2 章 v1～v3 审查修订＋日本学界术语核查完成**：可同步 Overleaf 编译确认并视需要打 `thesis-ch02-v3` 标签。
 - [x] 将 `main_ja.tex`（要旨）与 `ch01_ja.tex` 的日文标点（`、。`）全量统一为研究室惯用的全角 `，．`。
 - [x] **第 1 章 v9 ＋ 第 2 章 v4.3 修订完成**：已完成第 1 章逻辑连贯性重构及第 2 章 2.5.2/2.5.3 同步，待用户审核完整 Markdown 后再决定是否编译 Overleaf PDF。

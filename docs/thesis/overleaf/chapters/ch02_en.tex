@@ -78,7 +78,7 @@ Given embedding vectors $\mathbf{e}_h, \mathbf{e}_r, \mathbf{e}_t \in \mathbb{R}
 \end{equation}
 \end{definition}
 
-As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Note that the constant shift $-\gamma$ only sets the margin offset inside the loss function and does not alter candidate rankings at inference time. Although Chapter~1 intuitively referred to higher scores as indicating greater plausibility, we retain the distance-based convention of Eq.~(\ref{eq:transe}) (smaller values indicate greater plausibility) throughout our equations to remain consistent with our experimental implementation.
+As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \mathbf{e}_r \approx \mathbf{e}_t$ for positive examples (reducing the L1 distance and making $z(h,r,t)$ smaller/negative) while pushing negative examples $(h, r, t')$ farther apart (increasing $z(h,r,t')$). Note that the constant shift $-\gamma$ only sets the margin offset inside the loss function and does not alter candidate rankings at inference time. Throughout the equations of this thesis, we consistently adopt the distance-based convention of Eq.~(\ref{eq:transe}) (smaller values indicate greater plausibility) to align with our experimental implementation.
 
 \begin{figure}[tb]
   \centering
@@ -92,7 +92,7 @@ As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \
 
 Because KG training sets contain only positive examples, minimizing positive distances alone would collapse all embeddings to a single point. KGE training therefore relies on negative sampling: for each positive example $(h_i, r_i, t_i)$, either the head or tail entity is replaced by another entity $e' \in \mathcal{E}$ to generate $K$ artificial negative examples $(h'_{ij}, r_i, t'_{ij})\ (j = 1, \dots, K)$.
 
-Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with known true triples in the training set; in implementations that strictly exclude known true triples, colliding candidates are filtered out and negative examples are regenerated (retries) to avoid penalizing true facts. Second, the head/tail replacement policy governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between sampling with replacement (allowing duplicate negatives within the same positive example) and within-row deduplication (enforcing $K$ distinct negatives per positive example).
+Three design aspects of negative sampling affect both runtime efficiency and link prediction accuracy. First, randomly corrupted candidates can collide with positive examples in the training data ($\mathcal{T}_{\mathrm{train}}$); in implementations that strictly exclude training positives, colliding candidates are filtered out and negative examples are regenerated (retries) to avoid penalizing true facts (validation and test positives are never used for training-time collision filtering). Second, the head/tail replacement policy governs how head corruptions and tail corruptions are allocated across the $K$ negatives of each positive example. Third, implementations choose between sampling with replacement (allowing duplicate negatives within the same positive example) and within-row deduplication (enforcing $K$ distinct negatives per positive example).
 
 To focus updates on informative hard negatives, self-adversarial negative sampling~\cite{Sun2019} weights each negative example by its current model score. Letting $z_i^+ = z(h_i, r_i, t_i)$ and $z_{ij}^- = z(h'_{ij}, r_i, t'_{ij})$, the self-adversarial weight $w_{ij}$ with temperature $\alpha > 0$ is computed via a softmax over the $K$ negatives of positive example $i$:
 \begin{equation}
@@ -108,7 +108,7 @@ Treating $w_{ij}$ as detached constants during backpropagation, the loss $L$ ove
       \right].
   \label{eq:adv_loss}
 \end{equation}
-In Eq.~(\ref{eq:adv_weight}), harder negatives with smaller distance $z_{ij}^-$ receive larger weights $w_{ij}$. Moreover, the softmax ensures $\sum_{j=1}^{K} w_{ij} = 1$ for every positive example $i$: the total negative weight assigned to each positive example is fixed to $1$ and distributed among its $K$ negatives.
+In Eq.~(\ref{eq:adv_weight}), harder negatives with smaller distance $z_{ij}^-$ receive larger weights $w_{ij}$. Moreover, the softmax ensures $\sum_{j=1}^{K} w_{ij} = 1$ for every positive example $i$: the total negative weight assigned to each positive example is fixed to $1$ and distributed among its $K$ negatives. Consequently, when head and tail negatives exhibit different score distributions, mixing both directions within the same positive example can distort gradient allocation through softmax weight competition. The accuracy analysis developed from Chapter~3 onward is scoped specifically to this self-adversarial loss setting and single-GPU-resident medium-scale KG training in $\mu$KG.
 
 \section{Related Work and Positioning}
 \label{sec:related_work}
@@ -118,16 +118,18 @@ Prior work related to this thesis spans two complementary lines: improving negat
 \subsection{Negative Sampling Strategies}
 \label{subsec:rw_sampling}
 
-Sun et al.\ introduced RotatE~\cite{Sun2019} alongside self-adversarial negative weighting (Eq.~(\ref{eq:adv_weight})). Notably, the official RotatE implementation already generates single-direction negative rows (all head or all tail per positive example), filters known true training triples, and allows duplicates. Therefore, neither single-direction negative rows nor self-adversarial weighting is claimed as a novel algorithm invented by this thesis. Rather, RotatE's official code generates alternating head/tail mini-batches on the CPU (NumPy), whereas our work focuses on GPU-parallel tensor execution in $\mu$KG, per-positive random direction selection, controlled ablation analyzing how naive GPU rule changes affect link prediction accuracy, and layered accuracy--efficiency evaluation.
+Sun et al.\ introduced RotatE~\cite{Sun2019} alongside self-adversarial negative weighting (Eq.~(\ref{eq:adv_weight})). Notably, the official RotatE implementation already generates single-direction negative rows (all head or all tail per positive example), filters positive examples in the training data ($\mathcal{T}_{\mathrm{train}}$), and allows duplicates. Therefore, neither single-direction negative rows nor self-adversarial weighting is claimed as a novel algorithm invented by this thesis. Rather, RotatE's official code generates alternating head/tail mini-batches on the CPU (NumPy), whereas our work focuses on GPU-parallel tensor execution in $\mu$KG, per-positive random direction selection, controlled ablation analyzing how naive GPU rule changes affect link prediction accuracy, and layered accuracy--efficiency evaluation.
 
 A distinct algorithmic direction modifies the candidate proposal distribution itself. For example, NSCaching~\cite{Zhang2019} maintains head and tail candidate caches updated according to model scores to sample harder negatives efficiently. Our study does not replace uniform proposal with cached sampling; instead, it investigates GPU parallelization and direction organization under uniform proposal and existing self-adversarial loss.
 
 \subsection{KGE Training Acceleration and System Optimization}
 \label{subsec:rw_systems}
 
-Systems such as PyTorch-BigGraph~\cite{Lerer2019} and DGL-KE~\cite{Zheng2020} accelerate large-scale KGE training by partitioning mini-batches into groups that share negative entities, reducing data movement and enabling matrix-level scoring. However, DGL-KE performs negative sampling on the CPU, and group-wise sharing changes inter-example correlation relative to per-positive sampling.
+Among modern single-machine / single-GPU PyTorch KGE libraries, PyKEEN~1.0~\cite{Ali2021} and LibKGE~\cite{Broscheit2020} are widely used for reproducible benchmarking and modular experimentation. They support PyTorch tensor-based negative generation (e.g., PyKEEN's \texttt{BasicNegativeSampler} and optional set-based or approximate Bloom-filter filtering via \texttt{BloomFilterer}). However, these libraries serve as general-purpose frameworks rather than decomposing how sampling-rule changes introduced during GPU parallelization of $\mu$KG affect link prediction accuracy or analyzing the head/tail mixing and exact-filtering trade-off under self-adversarial loss.
 
-SMORE~\cite{Ren2022} supports large-scale KGE and multi-hop query reasoning using batch-shared negatives and bidirectional rejection sampling (here ``bidirectional'' refers to forward/backward query traversal rather than mixing head and tail negatives within one positive row). Marius~\cite{Mohoney2021} and MariusGNN~\cite{Waleffe2023} optimize single-machine out-of-core training for massive graphs via partition caching, data ordering, and pipelining, jointly evaluating training time and MRR. While these systems establish important precedents for tensorized execution and joint efficiency--accuracy evaluation, they target distributed or out-of-core I/O bottlenecks.
+For larger-scale KGE training, PyTorch-BigGraph~\cite{Lerer2019} and DGL-KE~\cite{Zheng2020} accelerate training by partitioning mini-batches into groups that share negative entities, reducing data movement and enabling matrix-level scoring. However, DGL-KE performs negative sampling on the CPU, and group-wise sharing changes inter-example correlation relative to per-positive sampling.
+
+SMORE~\cite{Ren2022} supports large-scale KGE and multi-hop query reasoning using batch-shared negatives and bidirectional rejection sampling (here ``bidirectional'' refers to forward/backward query traversal rather than mixing head and tail negatives within one positive row). Marius~\cite{Mohoney2021} and MariusGNN~\cite{Waleffe2023} optimize single-machine out-of-core training for massive graphs via partition caching, data ordering, and pipelining. More recently, $\mathrm{GE}^2$~\cite{Zheng2024} introduced a unified execution model and GPU offloading for diverse negative sampling algorithms together with the COVER scheduling algorithm to reduce CPU--multi-GPU data-swap overhead. While these systems establish strong precedents for tensorized execution, GPU offloading, and joint efficiency--accuracy evaluation, they target distributed, multi-GPU, or out-of-core bottlenecks.
 
 Table~\ref{tab:related_work} summarizes how our work compares with representative prior efforts. Our contribution is scoped specifically to GPU-resident $\mu$KG training: analyzing how altering sampling rules during GPU parallelization of negative sampling affects link prediction accuracy, implementing a quality-preserving GPU tensor sampler, and decomposing efficiency gains across execution layers.
 
@@ -140,12 +142,14 @@ Table~\ref{tab:related_work} summarizes how our work compares with representativ
     \toprule
     Work / System & Execution Mode & Replacement / Sharing & Filtering \& Duplicates & Key Difference from This Thesis \\
     \midrule
-    RotatE~\cite{Sun2019} (official code) & CPU (NumPy) & Alternating head/tail mini-batches (single-dir.) & Train true-triple filter; duplicates allowed & Precedent for single-dir.\ rows and self-adv.\ weighting; we focus on GPU parallelization, per-positive selection, and ablation. \\
+    RotatE~\cite{Sun2019} (official code) & CPU (NumPy) & Alternating head/tail mini-batches (single-dir.) & Train-positive filter; duplicates allowed & Precedent for single-dir.\ rows and self-adv.\ weighting; we focus on GPU parallelization, per-positive selection, and ablation. \\
     NSCaching~\cite{Zhang2019} & Score-updated cache (CPU/GPU) & Separate head/tail dynamic caches & Drawn from cache & Alters proposal distribution via caching; we keep uniform proposal with self-adv.\ loss. \\
+    PyKEEN / LibKGE~\cite{Ali2021,Broscheit2020} & Single-GPU tensors (PyTorch) & Configurable general sampling & Optional filter (set / Bloom filter, etc.) & General-purpose KGE libraries; do not decompose $\mu$KG GPU rule-change accuracy effects. \\
     PyTorch-BigGraph~\cite{Lerer2019} & Group-shared batching (CPU/GPU) & Shared negatives across group & Matrix scoring focus & Targets distributed/shared-negative scale; does not isolate per-positive direction effects. \\
     DGL-KE~\cite{Zheng2020} & Parallel CPU sampling & Group-shared negatives + tensor scoring & No collision filter by default in training (configurable) & Relies on CPU sampling; does not study GPU filtering/retries or direction-induced MRR effects. \\
     SMORE~\cite{Ren2022} & CPU / multi-GPU & Bidirectional query rejection + sharing & Query-level rejection & Targets multi-hop queries; ``bidirectional'' differs from mixing head/tail within one positive example. \\
     Marius / MariusGNN~\cite{Mohoney2021,Waleffe2023} & Out-of-core / partition cache & Partition buffer \& pipeline ordering & Not focused on filtering (out-of-core I/O) & Targets out-of-core I/O bottlenecks; we focus on GPU-resident $\mu$KG sampling rules. \\
+    $\mathrm{GE}^2$~\cite{Zheng2024} & CPU / multi-GPU unified execution & Unified expression of diverse samplers & Generic API \& data-swap scheduling & Targets multi-GPU generality and I/O swap; we isolate single-GPU rule-induced MRR degradation in $\mu$KG. \\
     \midrule
     \textbf{This Thesis ($\mu$KG extension)} & \textbf{GPU-parallel tensor ops} & \textbf{Per-positive random head/tail (single-dir.)} & \textbf{Strict full-train filter; dup.\ allowed (dedup.\ tested)} & \textbf{Controlled analysis of how GPU-parallel rule changes affect accuracy, quality-preserving GPU sampler design, and layered speedup attribution.} \\
     \bottomrule
@@ -170,7 +174,7 @@ Our target framework, $\mu$KG~\cite{Luo2022muKG}, is an open-source library supp
 Each step consists of five sequential stages:
 \begin{enumerate}[leftmargin=1.8em]
   \item Fetch a mini-batch of $B$ positive triples on the CPU.
-  \item Generate $K$ negative examples per positive example on the CPU with collision filtering and retries.
+  \item Generate $K$ negative examples per positive example on the CPU with collision filtering against training positives ($\mathcal{T}_{\mathrm{train}}$) and retries.
   \item Transfer positive and negative index tensors from host memory (CPU) to device memory (GPU) (H2D transfer).
   \item Compute TransE scores (Eq.~(\ref{eq:transe})) and self-adversarial loss (Eq.~(\ref{eq:adv_loss})) in parallel on the GPU.
   \item Run backpropagation and update embeddings via Adam on the GPU.
@@ -189,7 +193,7 @@ Algorithm~\ref{alg:conventional} summarizes the exact negative sampling logic of
   \begin{tabular}{@{}rl@{}}
     \toprule
     \multicolumn{2}{@{}l}{\textbf{Input:} Positive mini-batch $\mathcal{B} = \{(h_i, r_i, t_i)\}_{i=1}^{B}$, entity set $\mathcal{E}$,} \\
-    \multicolumn{2}{@{}l}{\phantom{\textbf{Input:}} training true-triple set $\mathcal{T}_{\mathrm{train}}$, negatives per positive $K$, max rounds $T_{\max}$}\\
+    \multicolumn{2}{@{}l}{\phantom{\textbf{Input:}} training positive-triple set $\mathcal{T}_{\mathrm{train}}$, negatives per positive $K$, max rounds $T_{\max}$}\\
     \multicolumn{2}{@{}l}{\textbf{Output:} Mini-batch negative tensor $\mathcal{N} \in \mathbb{Z}^{B \times K \times 3}$}\\
     \midrule
     1: & $\mathcal{N} \leftarrow []$ \\
@@ -202,7 +206,7 @@ Algorithm~\ref{alg:conventional} summarizes the exact negative sampling logic of
     8: & \qquad \textbf{else} $C \leftarrow \{(h, r, e) \mid e \in E_{\mathrm{cand}}\}$ \\
     9: & \qquad \textbf{if} $i = T_{\max} - 1$ \textbf{then} \quad $\triangleright$ Skip collision filtering on final attempt \\
     10: & \quad\qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C)$;\ \textbf{break} \\
-    11: & \qquad $C_{\mathrm{valid}} \leftarrow C \setminus \mathcal{T}_{\mathrm{train}}$ \quad $\triangleright$ Batch set-difference filtering \\
+    11: & \qquad $C_{\mathrm{valid}} \leftarrow C \setminus \mathcal{T}_{\mathrm{train}}$ \quad $\triangleright$ Batch set-difference filtering against training positives \\
     12: & \qquad $S_{\mathrm{neg}} \leftarrow S_{\mathrm{neg}} \mathbin{\|} \mathrm{list}(C_{\mathrm{valid}})$ \\
     13: & \qquad \textbf{if} $|S_{\mathrm{neg}}| = K$ \textbf{then break} \\
     14: & \qquad $m \leftarrow K - |S_{\mathrm{neg}}|$ \quad $\triangleright$ Retry only missing slots \\
@@ -218,18 +222,41 @@ Four implementation properties stand out in Algorithm~\ref{alg:conventional}:
 \begin{enumerate}[leftmargin=1.8em]
   \item Per-positive sequential loop (Line~2): Positive examples in the mini-batch are processed one by one in Python.
   \item Per-attempt direction selection and redraw (Line~5): Because the initial attempt ($i=0$) selects either the head or tail side with probability $0.5$, all $K$ negative examples for a positive example are generated on the same side whenever no retry occurs. Conversely, when collisions trigger retries, $\mathrm{Bernoulli}(0.5)$ is drawn again at the start of each attempt, so positive examples that undergo retries can end up with mixed head and tail negatives.
-  \item Within-round sampling without replacement and set-difference filtering (Lines~6--11): Each attempt draws $m$ distinct entities (\texttt{random.sample}) and filters collisions via a single set difference $C \setminus \mathcal{T}_{\mathrm{train}}$ (while concatenating results into a list across rounds without cross-round deduplication).
+  \item Within-round sampling without replacement and set-difference filtering (Lines~6--11): Each attempt draws $m$ distinct entities (\texttt{random.sample}) and filters collisions against training positives via a single set difference $C \setminus \mathcal{T}_{\mathrm{train}}$ (while concatenating results into a list across rounds without cross-round deduplication).
   \item Unfiltered final-round fallback (Lines~9--10): If $K$ valid negatives have not been collected by round $T_{\max} - 1$, the final attempt appends candidates directly without filtering against $\mathcal{T}_{\mathrm{train}}$.
 \end{enumerate}
 
 \subsection{Computational Bottleneck and Structural Problems}
 \label{subsec:conventional_bottleneck}
 
-To quantify the bottleneck of the conventional method before introducing any GPU redesign, we measured its stage-level step runtime under the standard configuration used in Chapter~4. While the original $\mu$KG training loop uses PyTorch's \texttt{DataLoader} multi-process prefetching to overlap CPU sampling with GPU execution, our timing benchmark executes a faithful inline synchronous implementation of Algorithm~\ref{alg:conventional} inside the training loop so that the computational cost of the sampling algorithm itself is isolated from prefetch overlap and inter-process communication. The configuration is FB15k-237, 250-dim L1 TransE, $K=150$, batch size $B=5{,}000$, PyTorch CPU threads $= 10$, and an NVIDIA GeForce RTX 3070, with 54 full batches and one 2,115-triple short batch per epoch. Table~\ref{tab:baseline_breakdown} and Figure~\ref{fig:baseline_bottleneck} report the 6-seed mean from a stage-synchronized timing protocol (inserting GPU synchronization barriers before and after each stage), which is distinct from the unsynchronized full-epoch timing reported immediately below.
+To quantify the bottleneck of the conventional method before introducing any GPU redesign, we measured its stage-level step runtime under the standard configuration shared across Chapters~3 and~4. Table~\ref{tab:exp_setup} summarizes the common experimental conditions and execution environment. While the original $\mu$KG training loop supports PyTorch's \texttt{DataLoader} multi-process prefetching to overlap CPU sampling with GPU execution, its default configuration file (\texttt{transe\_fb15k237\_args.json}) sets \texttt{batch\_threads\_num = 0} (synchronous execution). To isolate the computational cost of the sampling algorithm itself from prefetch overlap and inter-process communication, our baseline executes a faithful inline synchronous reference implementation of Algorithm~\ref{alg:conventional} (pre-building $\mathcal{T}_{\mathrm{train}}$ once at initialization) inside the training loop. Note that the setting of 10 PyTorch CPU threads in Table~\ref{tab:exp_setup} applies to PyTorch CPU tensor operations, whereas the pure-Python loop in Algorithm~\ref{alg:conventional} executes single-threaded under Python's GIL. Even when multi-process \texttt{DataLoader} prefetching is enabled, replicating $\mathcal{T}_{\mathrm{train}}$ across workers increases host memory usage, serializing and transferring 750,000 triples per batch introduces IPC overhead, and the per-step CPU work (414.730\,ms) greatly exceeds the 49.360\,ms GPU compute window, making it difficult to fundamentally remove the CPU sampling bottleneck (supplementary lab-machine timing measurements across \texttt{DataLoader} \texttt{num\_workers} $= 0, 2, 4, 8, 10$ will be inserted here once collected).
 
 \begin{table}[tb]
   \centering
-  \caption{Stage-level step time breakdown of the conventional $\mu$KG CPU method (6-seed mean, FB15k-237, TransE, $K=150$, RTX 3070).}
+  \caption{Standard experimental conditions and execution environment (shared across Chapters~2--4).}
+  \label{tab:exp_setup}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Item & Setting / Specification \\
+    \midrule
+    Dataset & FB15k-237 ($|\mathcal{E}|=14{,}541$, $|\mathcal{R}|=237$; train 272,115 / valid 17,535 / test 20,466) \\
+    Model \& Scoring & TransE (embedding dim $d=250$, L1 distance, margin $\gamma=7.0$) \\
+    Loss \& Optimizer & Self-adversarial loss (temperature $\alpha=2.0$), Adam (learning rate $5 \times 10^{-4}$) \\
+    Batch \& Negatives & Batch size $B=5{,}000$ (54 full batches + 2,115-triple short batch), $K=150$ \\
+    Retry Limits & Conventional $T_{\max}=10$; proposed / comparison GPU methods $T_{\max}^{\mathrm{GPU}}=64$ \\
+    GPU & NVIDIA GeForce RTX 3070 (8,192\,MiB VRAM, driver 550.67) \\
+    CPU \& Host RAM & (TBD: lab CPU model, cores, and host RAM; PyTorch CPU threads $= 10$) \\
+    Software Stack & Linux (x86\_64), Python 3.13.12, PyTorch 2.7.1+cu118, CUDA 11.8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:baseline_breakdown} and Figure~\ref{fig:baseline_bottleneck} report the 6-seed mean from a stage-synchronized timing protocol (inserting GPU synchronization barriers before and after each stage), which is distinct from the unsynchronized full-epoch timing reported immediately below.
+
+\begin{table}[tb]
+  \centering
+  \caption{Stage-level step time breakdown of the conventional $\mu$KG CPU synchronous reference implementation (6-seed mean, FB15k-237, TransE, $K=150$, RTX 3070).}
   \label{tab:baseline_breakdown}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
@@ -253,13 +280,13 @@ To quantify the bottleneck of the conventional method before introducing any GPU
   \label{fig:baseline_bottleneck}
 \end{figure}
 
-CPU negative sampling consumes 414.730\,ms (89.02\%) of each 465.882\,ms full-batch step (and 88.11\% of the short batch). In contrast, host-to-device transfer accounts for only 1.791\,ms (0.38\%), and GPU forward, backward, and optimizer updates total 49.360\,ms (10.59\%). Without stage barriers, the conventional method averages 25.242\,s per epoch across 12 seeds, confirming that CPU negative sampling is the dominant training bottleneck.
+CPU negative sampling consumes 414.730\,ms (89.02\%) of each 465.882\,ms full-batch step (and 88.11\% of the short batch). In contrast, host-to-device transfer accounts for only 1.791\,ms (0.38\%), and GPU forward, backward, and optimizer updates total 49.360\,ms (10.59\%). Without stage barriers, the conventional method averages 25.242\,s per epoch across 12 seeds. These measurements confirm that under this benchmark setup, CPU negative sampling is the dominant training bottleneck.
 
 Beyond raw runtime, three structural issues motivate our redesign:
 \begin{enumerate}[leftmargin=5.6em, label=Problem~\arabic*:]
-  \item (GPU unfriendliness of sequential variable retries) Algorithm~\ref{alg:conventional} relies on per-positive Python loops, variable-length lists, and irregular retry counts, preventing direct translation into bulk GPU tensor operations.
+  \item (GPU unfriendliness of sequential variable retries) Algorithm~\ref{alg:conventional} relies on per-positive Python loops, variable-length lists, and irregular retry counts, making it ill-suited for direct translation into bulk GPU tensor operations.
   \item (Accuracy risk when altering sampling rules for GPU parallelization) Redesigning the processing procedure for GPU parallelization to avoid Problem~1 can alter sampling rules---such as the head/tail replacement policy or collision filtering---relative to the conventional method. Changing these rules alters the properties of the negative examples used for training, including the self-adversarial weights in Eq.~(\ref{eq:adv_weight}), and risks degrading link prediction accuracy.
-  \item (Latent risk from unfiltered final-round fallback) The conventional method is specified to omit collision filtering on the final attempt when the maximum retry count $T_{\max}$ is reached, leaving a latent implementation risk of admitting known true triples as negative examples in dense knowledge graphs or under small $T_{\max}$.
+  \item (Algorithmic rigor and safety defect in unfiltered final-round fallback) The conventional method omits collision filtering on the final attempt when the maximum retry count $T_{\max}$ is reached. Although this branch is never reached on standard benchmarks such as FB15k-237 (verified in Chapter~3), it leaves a latent safety defect that can admit training positives as negative examples on dense knowledge graphs or under small $T_{\max}$.
 \end{enumerate}
 
 \section{Summary}
