@@ -36,9 +36,9 @@ def make_fig3_1(lang: str):
     if lang == "ja":
         groups = ["従来手法（CPU）", "提案手法①（CPU 版）", "提案手法①（GPU 版）"]
         categories = ["全体", "頭側予測", "尾側予測"]
-        ax1_title = "(a) テストデータに対する MRR（3 シード平均）"
+        ax1_title = "(a) テスト MRR"
         ax1_ylabel = "テスト MRR"
-        ax2_title = "(b) ペア幾何平均比と両側 95% 信頼区間"
+        ax2_title = "(b) ペア幾何平均比（95% 信頼区間）"
         ax2_xlabel = "テスト MRR 比"
         comp_labels = [
             "提案手法①（GPU 版）\n／従来手法（CPU）",
@@ -48,7 +48,7 @@ def make_fig3_1(lang: str):
     else:
         groups = ["Conventional (CPU)", "Proposed 1 (CPU)", "Proposed 1 (GPU)"]
         categories = ["Overall", "Head", "Tail"]
-        ax1_title = "(a) Test MRR by Query Side (3-Seed Mean)"
+        ax1_title = "(a) Test MRR"
         ax1_ylabel = "Test MRR"
         ax2_title = "(b) Paired Geometric Mean Ratios (95% CI)"
         ax2_xlabel = "Test MRR Ratio"
@@ -136,9 +136,9 @@ def make_fig3_2(lang: str):
             "提案手法③（単方向・重複排除）",
         ]
         categories = ["全体", "頭側予測", "尾側予測"]
-        ax1_title = "(a) 2×2 要因分析における最良検証 MRR（3 シード平均）"
+        ax1_title = "(a) 最良検証 MRR"
         ax1_ylabel = "最良検証 MRR"
-        ax2_title = "(b) 主効果・交互作用の幾何平均比（95% 信頼区間）"
+        ax2_title = "(b) 主効果・交互作用（95% 信頼区間）"
         ax2_xlabel = "効果比（幾何平均比）"
         eff_labels = [
             "置換方針の主効果\n（単方向／混在）",
@@ -153,9 +153,9 @@ def make_fig3_2(lang: str):
             "Proposed 3 (Single, Dedup.)",
         ]
         categories = ["Overall", "Head", "Tail"]
-        ax1_title = "(a) Best Validation MRR in 2x2 Ablation (3-Seed Mean)"
+        ax1_title = "(a) Best Validation MRR"
         ax1_ylabel = "Best Validation MRR"
-        ax2_title = "(b) Main Effects and Interaction Ratios (95% CI)"
+        ax2_title = "(b) Main Effects and Interaction (95% CI)"
         ax2_xlabel = "Effect Ratio (Geometric Mean)"
         eff_labels = [
             "Replacement Policy\n(Single / Mixed)",
@@ -229,13 +229,12 @@ def make_fig3_2(lang: str):
 
 def make_fig3_3(lang: str):
     """Fig 3.3: Architecture and masked retry dataflow of the proposed GPU-parallel sampler."""
-    fig, ax = plt.subplots(figsize=(11.4, 5.2), dpi=300)
-    ax.set_xlim(0, 12.6)
-    ax.set_ylim(0, 6.0)
+    fig, ax = plt.subplots(figsize=(11.4, 4.15), dpi=300)
+    ax.set_xlim(0.05, 12.55)
+    ax.set_ylim(0.95, 5.45)
     ax.axis("off")
 
     if lang == "ja":
-        title = "提案手法②における GPU 並列負例サンプリングの処理フロー"
         gpu_banner = "GPU デバイスメモリ上のテンソル演算（正例バッチ B 件を一括処理）"
         in_lbl = "正例ミニバッチ\n[B, 3]"
         ktrain_lbl = "GPU 常駐ソート済み\n配列 K_train\n(int64 キー，約 2.18 MB)"
@@ -250,9 +249,7 @@ def make_fig3_3(lang: str):
         retry_lbl = "あり（round < 64）：マスク更新し再試行"
         done_lbl = "なし（全スロット確定）：\n負例テンソル [B, K, 3] 出力"
         err_lbl = "上限 64 回到達時：\n明示的エラー\n（無検証出力なし）"
-        ext_lbl = "提案手法③（重複排除版）の追加処理：事前容量検証 ＋ 各ラウンドでの 2 段階安定ソートによる重複検出"
     else:
-        title = "Processing Flow of Proposed Method 2 (GPU-Parallel Negative Sampling)"
         gpu_banner = "GPU Tensor Operations (Bulk Parallel Execution across Batch Size B)"
         in_lbl = "Positive Batch\n[B, 3]"
         ktrain_lbl = "GPU-Resident Sorted\nArray K_train\n(int64, ~2.18 MB)"
@@ -267,17 +264,14 @@ def make_fig3_3(lang: str):
         retry_lbl = "Yes (round < 64): update pending mask & retry"
         done_lbl = "No (all valid):\nOutput [B, K, 3] on GPU"
         err_lbl = "Exhausted (64 rounds):\nRaise explicit error"
-        ext_lbl = "Proposed Method 3 (Deduplicated) Extension: Pre-sampling capacity check + two-stage stable sort per round"
-
-    ax.text(6.3, 5.72, title, ha="center", va="center", fontproperties=fp(lang, 11.5, "bold"), color="#0F172A")
 
     # Outer GPU container
-    gpu_box = FancyBboxPatch((2.15, 1.05), 10.25, 4.30, boxstyle="round,pad=0.10", facecolor="#F8FAFC", edgecolor="#2563EB", linewidth=1.5)
+    gpu_box = FancyBboxPatch((2.15, 1.05), 10.25, 4.30, boxstyle="round,pad=0.08", facecolor="#F8FAFC", edgecolor="#2563EB", linewidth=1.6)
     ax.add_patch(gpu_box)
-    ax.text(7.27, 5.14, gpu_banner, ha="center", va="center", fontproperties=fp(lang, 9.2, "bold"), color="#1D4ED8")
+    ax.text(7.27, 5.14, gpu_banner, ha="center", va="center", fontproperties=fp(lang, 9.8, "bold"), color="#1D4ED8")
 
-    def draw_box(x, y, w, h, fc, ec, title_txt=None, body_txt="", t_sz=8.3, b_sz=7.5, tc="#0F172A"):
-        box = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08", facecolor=fc, edgecolor=ec, linewidth=1.3, zorder=3)
+    def draw_box(x, y, w, h, fc, ec, title_txt=None, body_txt="", t_sz=8.6, b_sz=7.8, tc="#0F172A"):
+        box = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.07", facecolor=fc, edgecolor=ec, linewidth=1.35, zorder=3)
         ax.add_patch(box)
         if title_txt:
             ax.text(x + w / 2, y + h * 0.77, title_txt, ha="center", va="center", fontproperties=fp(lang, t_sz, "bold"), color=tc, zorder=4)
@@ -289,22 +283,22 @@ def make_fig3_3(lang: str):
         arr = FancyArrowPatch(
             p1, p2,
             arrowstyle="-|>,head_length=6,head_width=3.8",
-            linewidth=1.5, linestyle=ls, color=col,
+            linewidth=1.6, linestyle=ls, color=col,
             connectionstyle=f"arc3,rad={rad}", zorder=5
         )
         ax.add_patch(arr)
 
     # Top row: Input -> Step 1 -> Step 2 -> Step 3 <- K_train
-    draw_box(0.15, 3.30, 1.75, 1.15, "#EFF6FF", "#2563EB", body_txt=in_lbl, b_sz=8.4)
+    draw_box(0.15, 3.30, 1.75, 1.15, "#EFF6FF", "#2563EB", body_txt=in_lbl, b_sz=8.8)
     draw_box(2.35, 3.18, 2.30, 1.38, "#DBEAFE", "#2563EB", s1_t, s1_b)
     draw_box(5.00, 3.18, 2.40, 1.38, "#DCFCE7", "#16A34A", s2_t, s2_b)
     draw_box(7.75, 3.18, 2.45, 1.38, "#FEF3C7", "#D97706", s3_t, s3_b)
-    draw_box(10.50, 3.30, 1.72, 1.15, "#F1F5F9", "#64748B", body_txt=ktrain_lbl, b_sz=7.3)
+    draw_box(10.50, 3.30, 1.72, 1.15, "#F1F5F9", "#64748B", body_txt=ktrain_lbl, b_sz=7.6)
 
     # Bottom row: Output <- Step 4 -> Error
-    draw_box(4.85, 1.32, 2.45, 1.00, "#E0F2FE", "#0284C7", body_txt=done_lbl, b_sz=8.0)
-    draw_box(7.85, 1.30, 2.25, 1.06, "#FCE7F3", "#DB2777", s4_t, s4_b, t_sz=8.0, b_sz=7.6)
-    draw_box(10.45, 1.32, 1.77, 1.00, "#FEE2E2", "#DC2626", body_txt=err_lbl, b_sz=7.3, tc="#991B1B")
+    draw_box(4.85, 1.32, 2.45, 1.00, "#E0F2FE", "#0284C7", body_txt=done_lbl, b_sz=8.2)
+    draw_box(7.85, 1.30, 2.25, 1.06, "#FCE7F3", "#DB2777", s4_t, s4_b, t_sz=8.2, b_sz=7.8)
+    draw_box(10.45, 1.32, 1.77, 1.00, "#FEE2E2", "#DC2626", body_txt=err_lbl, b_sz=7.6, tc="#991B1B")
 
     # Clean non-crossing arrows
     arrow((1.90, 3.87), (2.35, 3.87), "#2563EB")
@@ -317,14 +311,10 @@ def make_fig3_3(lang: str):
 
     # Retry loop arrow (Step 4 top-left -> Step 2 bottom)
     arrow((8.40, 2.36), (6.20, 3.18), "#DB2777", rad=-0.22)
-    ax.text(6.35, 2.75, retry_lbl, ha="center", va="center", fontproperties=fp(lang, 7.5, "bold"),
+    ax.text(6.35, 2.75, retry_lbl, ha="center", va="center", fontproperties=fp(lang, 7.8, "bold"),
             color="#BE185D", bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#FBCFE8", alpha=0.96), zorder=6)
 
-    # Bottom optional deduplication bar
-    ext_box = FancyBboxPatch((0.15, 0.18), 12.25, 0.60, boxstyle="round,pad=0.06", facecolor="#F8FAFC", edgecolor="#64748B", linestyle="--", linewidth=1.1)
-    ax.add_patch(ext_box)
-    ax.text(6.27, 0.48, ext_lbl, ha="center", va="center", fontproperties=fp(lang, 8.2), color="#334155")
-
+    fig.tight_layout(pad=0.05)
     fig.savefig(OUT_DIR / f"fig3_3_proposed_gpu_pipeline_{lang}.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 

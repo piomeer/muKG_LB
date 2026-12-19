@@ -20,12 +20,12 @@
 エンティティの有限集合を $\mathcal{E}$，関係の有限集合を $\mathcal{R}$ とするとき，知識グラフ $\mathcal{G} = (\mathcal{E}, \mathcal{R}, \mathcal{T})$ は，観測された事実の集合 $\mathcal{T} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}$ によって定義される．集合 $\mathcal{T}$ の各要素 $(h, r, t)$ をトリプルと呼び，$h \in \mathcal{E}$ を頭エンティティ，$r \in \mathcal{R}$ を関係，$t \in \mathcal{E}$ を尾エンティティと呼ぶ．
 \end{definition}
 
-具体例を図~\ref{fig:kg_lp} に示す．図中の「日本には都市として東京がある」という事実は $(\text{日本},\,\text{都市},\,\text{東京})$ のように 1 件のトリプルとして表される．同様に，$(\text{日本},\,\text{都市},\,\text{大阪})$ や $(\text{日本},\,\text{位置する},\,\text{アジア})$ も，知識グラフ内に観測されている正しい事実（正例）である．
+具体例を図~\ref{fig:kg_lp} に示す．図中の実線矢印は知識グラフ内に観測されている正しい事実（正例）を表し，「日本には都市として東京がある」という事実は $(\text{日本},\,\text{都市},\,\text{東京})$ のように 1 件のトリプルとして表される．同様に，$(\text{日本},\,\text{都市},\,\text{大阪})$ や $(\text{日本},\,\text{位置する},\,\text{アジア})$ も観測済みの正例である．一方，破線矢印は欠損したリンクを表しており，既存のトリプルから $(\text{東京},\,\text{位置する},\,?)$ の欠損した尾エンティティ「アジア」を推論する処理がリンク予測である．
 
 \begin{figure}[tb]
   \centering
-  \includegraphics[width=0.92\linewidth]{figures/fig2_1_kg_link_prediction_ja.png}
-  \caption{知識グラフにおける観測済みの正例（実線矢印）と欠損リンクの予測例（破線矢印）．既存のトリプルから $(\text{東京},\,\text{位置する},\,?)$ の欠損した尾エンティティ「アジア」を推論する処理がリンク予測である．}
+  \includegraphics[width=0.88\linewidth]{figures/fig2_1_kg_link_prediction_ja.png}
+  \caption{知識グラフとリンク予測の例．}
   \label{fig:kg_lp}
 \end{figure}
 
@@ -83,8 +83,8 @@ MRR および Hits@$k$ はいずれも $0$ から $1$ の値を取り，$1$ に�
 
 \begin{figure}[tb]
   \centering
-  \includegraphics[width=0.88\linewidth]{figures/fig2_2_transe_ja.png}
-  \caption{TransE における連続ベクトル空間上の平行移動の概念図．正例 $(h, r, t)$ は $\mathbf{e}_h + \mathbf{e}_r$ と $\mathbf{e}_t$ の距離が近づくように，負例 $(h, r, t')$ は $\mathbf{e}_{t'}$ が遠ざかるように学習される．}
+  \includegraphics[width=0.86\linewidth]{figures/fig2_2_transe_ja.png}
+  \caption{TransE における埋め込み空間の概念図．}
   \label{fig:transe}
 \end{figure}
 
@@ -163,12 +163,12 @@ Sun らによる RotatE~\cite{Sun2019} は，式~(\ref{eq:adv_weight}) に示し
 \subsection{\texorpdfstring{$\mu$KG}{μKG} における KGE 学習の処理フロー}
 \label{subsec:mukg_flow}
 
-本研究で高速化および評価の対象とする $\mu$KG~\cite{Luo2022muKG} は，複数の知識グラフ埋め込みモデルとリンク予測・エンティティ整列タスクを統合的に提供するオープンソースのフレームワークである．図~\ref{fig:mukg_flow} に，$\mu$KG の既存の CPU 負例サンプリング実装（以下，従来手法）におけるミニバッチ 1 ステップの処理フローを示す．
+本研究で高速化および評価の対象とする $\mu$KG~\cite{Luo2022muKG} は，複数の知識グラフ埋め込みモデルとリンク予測・エンティティ整列タスクを統合的に提供するオープンソースのフレームワークである．図~\ref{fig:mukg_flow} に，$\mu$KG の既存の CPU 負例サンプリング実装（以下，従来手法）におけるミニバッチ 1 ステップの処理フローを示す．図の通り，モデル本体の計算（ステップ 4--5）は GPU 上で並列実行される一方，負例サンプリング（ステップ 2）は CPU 側で正例 1 件ずつ逐次実行される．
 
 \begin{figure}[tb]
   \centering
-  \includegraphics[width=0.96\linewidth]{figures/fig2_3_mukg_flow_ja.png}
-  \caption{$\mu$KG の従来手法におけるミニバッチ 1 ステップの処理フロー．モデル本体の計算（ステップ 4--5）は GPU 上で並列実行される一方，負例サンプリング（ステップ 2）は CPU 側で正例 1 件ずつ逐次実行される．}
+  \includegraphics[width=0.98\linewidth]{figures/fig2_3_mukg_flow_ja.png}
+  \caption{$\mu$KG の従来手法におけるミニバッチ 1 ステップの処理フロー．}
   \label{fig:mukg_flow}
 \end{figure}
 
@@ -277,7 +277,7 @@ Sun らによる RotatE~\cite{Sun2019} は，式~(\ref{eq:adv_weight}) に示し
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.92\linewidth]{figures/fig2_4_baseline_bottleneck_ja.png}
-  \caption{従来手法におけるフルバッチ 1 ステップの処理段階別実行時間内訳．CPU 側の負例サンプリング（414.730\,ms）がステップ全体（465.882\,ms）の約 89.0\% を占めており，データ転送（0.38\%）や GPU モデル計算（約 10.6\%）に比べて圧倒的なボトルネックとなっている．}
+  \caption{従来手法におけるフルバッチ 1 ステップの処理段階別実行時間．}
   \label{fig:baseline_bottleneck}
 \end{figure}
 

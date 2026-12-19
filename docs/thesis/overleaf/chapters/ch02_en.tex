@@ -20,12 +20,12 @@ A Knowledge Graph (KG) is a structured knowledge base that represents real-world
 Let $\mathcal{E}$ be a finite set of entities and $\mathcal{R}$ be a finite set of relations. A Knowledge Graph $\mathcal{G} = (\mathcal{E}, \mathcal{R}, \mathcal{T})$ is defined by a set of observed facts $\mathcal{T} \subseteq \mathcal{E} \times \mathcal{R} \times \mathcal{E}$. Each element $(h, r, t) \in \mathcal{T}$ is called a triple, where $h \in \mathcal{E}$ is the head entity, $r \in \mathcal{R}$ is the relation, and $t \in \mathcal{E}$ is the tail entity.
 \end{definition}
 
-Figure~\ref{fig:kg_lp} illustrates a small example. The fact that ``Japan has the city Tokyo'' is encoded as the triple $(\text{Japan}, \text{has\_city}, \text{Tokyo})$, and observed triples such as $(\text{Japan}, \text{has\_city}, \text{Osaka})$ and $(\text{Japan}, \text{located\_in}, \text{Asia})$ constitute positive examples.
+Figure~\ref{fig:kg_lp} illustrates a small example. Solid arrows represent observed positive examples: the fact that ``Japan has the city Tokyo'' is encoded as the triple $(\text{Japan}, \text{has\_city}, \text{Tokyo})$, and $(\text{Japan}, \text{has\_city}, \text{Osaka})$ and $(\text{Japan}, \text{located\_in}, \text{Asia})$ are likewise observed positives. The dashed arrow represents a missing link; inferring the missing tail entity ``Asia'' for the query $(\text{Tokyo}, \text{located\_in}, ?)$ from existing triples is link prediction.
 
 \begin{figure}[tb]
   \centering
-  \includegraphics[width=0.92\linewidth]{figures/fig2_1_kg_link_prediction_en.png}
-  \caption{Observed positive examples (solid arrows) and a missing link (dashed arrow) in a Knowledge Graph. Link prediction infers the missing tail entity ``Asia'' for the query $(\text{Tokyo}, \text{located\_in}, ?)$ from existing triples.}
+  \includegraphics[width=0.88\linewidth]{figures/fig2_1_kg_link_prediction_en.png}
+  \caption{Example of a knowledge graph and link prediction.}
   \label{fig:kg_lp}
 \end{figure}
 
@@ -82,8 +82,8 @@ As illustrated in Figure~\ref{fig:transe}, training encourages $\mathbf{e}_h + \
 
 \begin{figure}[tb]
   \centering
-  \includegraphics[width=0.88\linewidth]{figures/fig2_2_transe_en.png}
-  \caption{Conceptual illustration of TransE translation in $\mathbb{R}^d$. Positive examples $(h, r, t)$ pull $\mathbf{e}_h + \mathbf{e}_r$ closer to $\mathbf{e}_t$, whereas negative examples $(h, r, t')$ push $\mathbf{e}_{t'}$ away.}
+  \includegraphics[width=0.86\linewidth]{figures/fig2_2_transe_en.png}
+  \caption{Conceptual illustration of translation in TransE.}
   \label{fig:transe}
 \end{figure}
 
@@ -162,12 +162,12 @@ Table~\ref{tab:related_work} summarizes how our work compares with representativ
 \subsection{Training Pipeline of \texorpdfstring{$\mu$KG}{uKG}}
 \label{subsec:mukg_flow}
 
-Our target framework, $\mu$KG~\cite{Luo2022muKG}, is an open-source library supporting multiple KGE models and link prediction tasks. Figure~\ref{fig:mukg_flow} illustrates one mini-batch training step in $\mu$KG's existing CPU negative-sampling implementation (hereafter the conventional method).
+Our target framework, $\mu$KG~\cite{Luo2022muKG}, is an open-source library supporting multiple KGE models and link prediction tasks. Figure~\ref{fig:mukg_flow} illustrates one mini-batch training step in $\mu$KG's existing CPU negative-sampling implementation (hereafter the conventional method). In this pipeline, model computation (Steps 4--5) runs in parallel on the GPU, whereas negative sampling (Step 2) executes sequentially per positive example on the CPU.
 
 \begin{figure}[tb]
   \centering
-  \includegraphics[width=0.96\linewidth]{figures/fig2_3_mukg_flow_en.png}
-  \caption{One mini-batch training step in the conventional $\mu$KG implementation. Model computation (Steps 4--5) runs in parallel on the GPU, whereas negative sampling (Step 2) executes sequentially per positive example on the CPU.}
+  \includegraphics[width=0.98\linewidth]{figures/fig2_3_mukg_flow_en.png}
+  \caption{One-step mini-batch training flow in the conventional $\mu$KG implementation.}
   \label{fig:mukg_flow}
 \end{figure}
 
@@ -276,7 +276,7 @@ Table~\ref{tab:baseline_breakdown} and Figure~\ref{fig:baseline_bottleneck} repo
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.92\linewidth]{figures/fig2_4_baseline_bottleneck_en.png}
-  \caption{Full-batch step time breakdown of the conventional $\mu$KG CPU method. CPU negative sampling (414.730\,ms) dominates 89.02\% of the 465.882\,ms step, far outweighing H2D transfer (0.38\%) and GPU model computation ($\sim$10.6\%).}
+  \caption{Full-batch step time breakdown of the conventional $\mu$KG CPU method.}
   \label{fig:baseline_bottleneck}
 \end{figure}
 

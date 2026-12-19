@@ -21,7 +21,7 @@ To inspect how this weight competition behaves under mixed versus single-directi
   \mathrm{ESS}_i = \frac{1}{\sum_{j=1}^{K} w_{ij}^{2}}.
   \label{eq:ess}
 \end{equation}
-Uniform weights $1/K$ yield $\mathrm{ESS}_i = 150$, whereas concentration onto a few hard negatives drives $\mathrm{ESS}_i$ toward 1. Table~\ref{tab:ch5_anchor_obs} reports mean head-negative weight share, duplicate slot rate, slot ESS, and unique-triple ESS across all three anchors, and Figure~\ref{fig:ch5_weight_ess} visualizes the key trends.
+Uniform weights $1/K$ yield $\mathrm{ESS}_i = 150$, whereas concentration onto a few hard negatives drives $\mathrm{ESS}_i$ toward 1. Table~\ref{tab:ch5_anchor_obs} reports mean head-negative weight share, duplicate slot rate, slot ESS, and unique-triple ESS across all three anchors. Figure~\ref{fig:ch5_weight_ess}(a) visualizes the head-negative softmax weight share, and Figure~\ref{fig:ch5_weight_ess}(b) compares slot ESS on the trained anchors.
 
 \begin{table}[tb]
   \centering
@@ -53,7 +53,7 @@ Uniform weights $1/K$ yield $\mathrm{ESS}_i = 150$, whereas concentration onto a
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig5_1_softmax_weight_ess_en.png}
-  \caption{Self-adversarial weight distribution audit on fixed parameter anchors. (a) Head-negative share of softmax weight rises to $\sim$60--61\% on trained models under mixed sampling; (b) slot ESS on trained anchors increases by 40--50\% under single-direction sampling, whereas deduplication shifts ESS by less than 0.3\%.}
+  \caption{Self-adversarial weight share and effective sample size (ESS) on fixed parameter anchors.}
   \label{fig:ch5_weight_ess}
 \end{figure}
 

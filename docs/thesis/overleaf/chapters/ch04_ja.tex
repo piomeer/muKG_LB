@@ -57,7 +57,7 @@
 \subsection{全体および頭・尾クエリ別のテスト精度}
 \label{subsec:ch4_test_accuracy}
 
-12 組のペアランダムシードにおける 4 系統の公式テスト結果（算術平均）を表~\ref{tab:ch4_test_metrics} に，全体・頭側・尾側のテスト MRR 分布および主要ペア幾何平均比を図~\ref{fig:ch4_test_mrr_head_tail} に示す．
+12 組のペアランダムシードにおける 4 系統の公式テスト結果（算術平均）を表~\ref{tab:ch4_test_metrics} に示す．また，全体・頭側・尾側のテスト MRR（12 シード平均$\pm$標準偏差）を図~\ref{fig:ch4_test_mrr_head_tail}(a) に，主要比較のペア幾何平均比および両側 95\% 信頼区間を図~\ref{fig:ch4_test_mrr_head_tail}(b) に示す．
 
 \begin{table}[tb]
   \centering
@@ -90,7 +90,7 @@
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_1_test_mrr_head_tail_ja.png}
-  \caption{12 シード公式テスト評価におけるリンク予測精度の比較．(a) 全体・頭側・尾側のテスト MRR（平均$\pm$標準偏差），(b) 主要比較のペア幾何平均比および両側 95\% 信頼区間．}
+  \caption{12 シード公式テスト評価におけるリンク予測精度の比較．}
   \label{fig:ch4_test_mrr_head_tail}
 \end{figure}
 
@@ -99,7 +99,7 @@
 \subsection{重複排除の精度影響および学習推移・シード間安定性}
 \label{subsec:ch4_dedup_stability}
 
-主要 5 対の全体テスト MRR ペア幾何平均比と両側 95\% 信頼区間を表~\ref{tab:ch4_paired_quality} にまとめる．また，1,000 エポックにわたる検証 MRR の推移（12 シード平均$\pm$標準偏差）をエポック数基準および実時間基準で並べた学習曲線を図~\ref{fig:ch4_val_curves} に示す．
+主要 5 対の全体テスト MRR ペア幾何平均比と両側 95\% 信頼区間を表~\ref{tab:ch4_paired_quality} にまとめる．また，1,000 エポックにわたる検証 MRR の推移（12 シード平均$\pm$標準偏差）について，エポック数基準の推移を図~\ref{fig:ch4_val_curves}(a) に，定期検証を含む経過時間基準の推移を図~\ref{fig:ch4_val_curves}(b) に示す．
 
 \begin{table}[tb]
   \centering
@@ -122,7 +122,7 @@
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_2_val_learning_curves_ja.png}
-  \caption{1,000 エポック学習における検証 MRR の推移（12 シード平均$\pm$標準偏差）．(a) エポック数に対する推移では提案手法②・提案手法③・従来手法の学習軌道がほぼ完全に重なる．(b) 定期検証を含む経過時間に対する推移では，提案手法②が従来手法の約 4.86 倍速く同一精度帯へ到達する．}
+  \caption{1,000 エポック学習における検証 MRR の推移．}
   \label{fig:ch4_val_curves}
 \end{figure}
 
@@ -170,7 +170,7 @@
 \subsection{処理段階別の時間分解と GPU メモリ使用量}
 \label{subsec:ch4_stage_breakdown}
 
-各処理段階の前後に GPU 同期を挿入して計測した 6 系統の 1 ステップ内訳（6 シード平均，フルバッチおよび端数バッチ）を表~\ref{tab:ch4_stage_breakdown} に，フルバッチ内訳の視覚比較を図~\ref{fig:ch4_stage_breakdown} に示す．なお，表中の負例生成には GPU 側サンプリング内部で正例をデバイスへ配置する処理を含み，データ転送列は正例・負例それぞれの H2D 転送の合計（GPU 常駐生成では呼び出し・同期の微小時間のみ）を表す．
+各処理段階の前後に GPU 同期を挿入して計測した 6 系統の 1 ステップ内訳（6 シード平均，フルバッチおよび端数バッチ）を表~\ref{tab:ch4_stage_breakdown} に示す．また，フルバッチ内訳の全 6 系統比較を図~\ref{fig:ch4_stage_breakdown}(a) に，GPU 手法 3 系統の拡大比較（赤帯内の数値は負例生成時間 [ms]）を図~\ref{fig:ch4_stage_breakdown}(b) に示す．なお，表中の負例生成には GPU 側サンプリング内部で正例をデバイスへ配置する処理を含み，データ転送列は正例・負例それぞれの H2D 転送の合計（GPU 常駐生成では呼び出し・同期の微小時間のみ）を表す．
 
 \begin{table}[tb]
   \centering
@@ -201,7 +201,7 @@
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_3_stage_breakdown_ja.png}
-  \caption{全 6 系統のフルバッチ 1 ステップ処理段階別実行時間の比較（6 シード平均）．(a) 全 6 系統の比較，(b) GPU 手法 3 系統の拡大比較（赤帯内の数値は負例生成時間 [ms]）．}
+  \caption{全 6 系統のフルバッチ 1 ステップ処理段階別実行時間の比較．}
   \label{fig:ch4_stage_breakdown}
 \end{figure}
 
@@ -212,12 +212,12 @@ GPU メモリ使用量については，本実験に先立つ事前検証でバ�
 \subsection{マルチプロセス \texttt{DataLoader} 強ベースラインとの比較}
 \label{subsec:ch4_dataloader_compare}
 
-第~\ref{ch:background}~章第~\ref{subsec:conventional_bottleneck}~項では，マルチプロセス \texttt{DataLoader} プリフェッチによって CPU 負例生成と GPU 計算を重ねた場合でも，10 物理コアの Core i9-10900K 上でワーカー数 8～10 に達するとスケーリングが飽和し，GPU が 36.1\%～41.5\% の待機時間を強いられることを示した（表~\ref{tab:dataloader_scaling}）．ここでは，同一計測セッション・同一環境上で取得した提案手法②（GPU 版）（ワーカー数 0，3 エポック平均 2.988 秒，標準偏差 0.005 秒）をこのマルチプロセス強ベースラインと直接比較する．結果を図~\ref{fig:ch4_dataloader_strong_baseline} に示す．
+第~\ref{ch:background}~章第~\ref{subsec:conventional_bottleneck}~項では，マルチプロセス \texttt{DataLoader} プリフェッチによって CPU 負例生成と GPU 計算を重ねた場合でも，10 物理コアの Core i9-10900K 上でワーカー数 8～10 に達するとスケーリングが飽和し，GPU が 36.1\%～41.5\% の待機時間を強いられることを示した（表~\ref{tab:dataloader_scaling}）．ここでは，同一計測セッション・同一環境上で取得した提案手法②（GPU 版）（ワーカー数 0，3 エポック平均 2.988 秒，標準偏差 0.005 秒）をこのマルチプロセス強ベースラインと直接比較する．ワーカー数に対する 1 エポック時間の推移と提案手法②（GPU 版）・GPU 計算下限（約 2.65 秒）の比較を図~\ref{fig:ch4_dataloader_strong_baseline}(a) に，GPU モデル計算下限と露出データ待機／サンプリング残余の内訳（括弧内は待機・サンプリング残余時間 [s]）を図~\ref{fig:ch4_dataloader_strong_baseline}(b) に示す．
 
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_4_dataloader_strong_baseline_ja.png}
-  \caption{マルチプロセス \texttt{DataLoader} 強ベースラインと提案手法②（GPU 版） の比較（Core i9-10900K 10 コア・RTX 3070，同一セッション 3 エポック平均）．(a) ワーカー数に対する 1 エポック時間の推移と提案手法②（GPU 版）・GPU 計算下限の比較，(b) GPU モデル計算下限（約 2.65 秒）と露出データ待機／サンプリング残余の内訳（括弧内は待機・サンプリング残余時間 [s]）．}
+  \caption{マルチプロセス \texttt{DataLoader} 強ベースラインと提案手法②（GPU 版）の比較．}
   \label{fig:ch4_dataloader_strong_baseline}
 \end{figure}
 

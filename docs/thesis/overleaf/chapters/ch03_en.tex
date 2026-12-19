@@ -35,7 +35,7 @@ where $\bar{x}$ and $s_x$ are the sample mean and sample standard deviation of $
 \subsection{Preliminary Results and Cause Isolation}
 \label{subsec:prelim_results}
 
-Table~\ref{tab:prelim_results} summarizes the 3-seed test accuracy, 5-seed per-epoch runtime, and paired geometric mean ratios from Eq.~(\ref{eq:geom_ci}), and Figure~\ref{fig:prelim_mrr} illustrates the test MRR breakdown by query side alongside the paired ratio intervals.
+Table~\ref{tab:prelim_results} summarizes the 3-seed test accuracy, 5-seed per-epoch runtime, and paired geometric mean ratios from Eq.~(\ref{eq:geom_ci}). Figure~\ref{fig:prelim_mrr}(a) illustrates the 3-seed mean test MRR across overall, head, and tail queries, and Figure~\ref{fig:prelim_mrr}(b) shows the paired geometric mean ratios with two-sided 95\% confidence intervals (where the gray dashed line marks parity at 1.00).
 
 \begin{table}[tb]
   \centering
@@ -64,7 +64,7 @@ Table~\ref{tab:prelim_results} summarizes the 3-seed test accuracy, 5-seed per-e
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig3_1_preliminary_mrr_en.png}
-  \caption{Preliminary test MRR comparison. (a) 3-seed mean test MRR across overall, head, and tail queries. (b) Paired geometric mean ratios and two-sided 95\% confidence intervals (gray dashed line: parity 1.00).}
+  \caption{Test MRR and paired geometric mean ratios in the preliminary experiment.}
   \label{fig:prelim_mrr}
 \end{figure}
 
@@ -98,7 +98,7 @@ Let $m_{00,s}$, $m_{01,s}$, $m_{10,s}$, and $m_{11,s}$ denote the best validatio
 \subsection{Factorial Results and Selection of the Proposed Method}
 \label{subsec:factorial_results}
 
-Table~\ref{tab:factorial_results} reports the 3-seed mean best validation MRR, training-phase runtime, and paired factor effects, and Figure~\ref{fig:factorial_ablation} visualizes the group validation MRRs and effect confidence intervals.
+Table~\ref{tab:factorial_results} reports the 3-seed mean best validation MRR, training-phase runtime, and paired factor effects. Figure~\ref{fig:factorial_ablation}(a) visualizes the 3-seed mean best validation MRR by query side across the four groups, and Figure~\ref{fig:factorial_ablation}(b) presents the geometric mean ratios of main effects and interaction with two-sided 95\% confidence intervals.
 
 \begin{table}[tb]
   \centering
@@ -129,7 +129,7 @@ Table~\ref{tab:factorial_results} reports the 3-seed mean best validation MRR, t
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig3_2_factorial_ablation_en.png}
-  \caption{Results of the $2 \times 2$ factorial ablation experiment. (a) 3-seed mean best validation MRR by query side. (b) Geometric mean ratios of main effects and interaction with two-sided 95\% confidence intervals.}
+  \caption{Best validation MRR and factor effect ratios in the $2 \times 2$ factorial ablation.}
   \label{fig:factorial_ablation}
 \end{figure}
 
@@ -164,7 +164,7 @@ Figure~\ref{fig:proposed_pipeline} illustrates the processing flow of Proposed M
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig3_3_proposed_gpu_pipeline_en.png}
-  \caption{Processing flow of Proposed Method~2 (GPU-parallel negative sampling). After locking a single-side mask per positive example across the mini-batch, candidate generation, binary-search collision checking, and boolean-mask updates iterate on the GPU.}
+  \caption{GPU-parallel negative sampling processing flow in Proposed Method~2.}
   \label{fig:proposed_pipeline}
 \end{figure}
 

@@ -59,9 +59,9 @@ def make_fig4_1(lang: str, recomp: list, summary: dict):
             "提案手法③（GPU 版）",
         ]
         cats = ["全体", "頭側予測", "尾側予測"]
-        ax1_title = "(a) テストデータに対する MRR（12 シード平均±SD）"
+        ax1_title = "(a) テスト MRR"
         ax1_ylabel = "テスト MRR"
-        ax2_title = "(b) ペア幾何平均比と両側 95% 信頼区間"
+        ax2_title = "(b) ペア幾何平均比（95% 信頼区間）"
         ax2_xlabel = "テスト MRR 比（12 ペア）"
         comp_defs = [
             ("提案手法②／従来手法", "M10-GPU/A", "#0D9488"),
@@ -78,7 +78,7 @@ def make_fig4_1(lang: str, recomp: list, summary: dict):
             "Proposed 3 (GPU)",
         ]
         cats = ["Overall", "Head", "Tail"]
-        ax1_title = "(a) Test MRR by Query Side (12-Seed Mean +/- SD)"
+        ax1_title = "(a) Test MRR"
         ax1_ylabel = "Test MRR"
         ax2_title = "(b) Paired Geometric Mean Ratios (95% CI)"
         ax2_xlabel = "Test MRR Ratio (12 Pairs)"
@@ -205,19 +205,19 @@ def make_fig4_2(lang: str, recomp: list):
         ax2.fill_between(wall_mean, mrr_mean - mrr_std, mrr_mean + mrr_std, color=col, alpha=0.12, zorder=2)
 
     if lang == "ja":
-        ax1.set_title("(a) 検証 MRR のエポック推移（12 シード平均±SD）", fontproperties=fp(lang, 9.6, "bold"), pad=8)
+        ax1.set_title("(a) エポック数に対する推移", fontproperties=fp(lang, 9.8, "bold"), pad=8)
         ax1.set_xlabel("エポック数", fontproperties=fp(lang, 9.5))
         ax1.set_ylabel("検証 MRR（訓練＋検証フィルタ）", fontproperties=fp(lang, 9.5))
-        ax2.set_title("(b) 検証 MRR の経過時間推移（定期検証を含む）", fontproperties=fp(lang, 9.6, "bold"), pad=8)
+        ax2.set_title("(b) 経過時間に対する推移", fontproperties=fp(lang, 9.8, "bold"), pad=8)
         ax2.set_xlabel("学習開始からの経過時間 [時間]", fontproperties=fp(lang, 9.5))
         ax2.set_ylabel("検証 MRR", fontproperties=fp(lang, 9.5))
         ann_prop = "提案手法②完了\n1.66 時間（4.86 倍）"
         ann_conv = "従来手法完了\n8.07 時間"
     else:
-        ax1.set_title("(a) Validation MRR vs. Epoch (12-Seed Mean +/- SD)", fontproperties=fp(lang, 9.6, "bold"), pad=8)
+        ax1.set_title("(a) Validation MRR vs. Epoch", fontproperties=fp(lang, 9.8, "bold"), pad=8)
         ax1.set_xlabel("Epoch", fontproperties=fp(lang, 9.5))
         ax1.set_ylabel("Validation MRR (Train+Valid Filtered)", fontproperties=fp(lang, 9.5))
-        ax2.set_title("(b) Validation MRR vs. Wall-Clock Time (Incl. Validation)", fontproperties=fp(lang, 9.6, "bold"), pad=8)
+        ax2.set_title("(b) Validation MRR vs. Wall-Clock Time", fontproperties=fp(lang, 9.8, "bold"), pad=8)
         ax2.set_xlabel("Elapsed Wall-Clock Time [hours]", fontproperties=fp(lang, 9.5))
         ax2.set_ylabel("Validation MRR", fontproperties=fp(lang, 9.5))
         ann_prop = "Proposed 2 Done\n1.66 h (4.86x)"
@@ -294,7 +294,7 @@ def make_fig4_3(lang: str, recomp: list):
             ("bwd", "逆伝播", "#0D9488"),
             ("opt", "パラメータ更新", "#64748B"),
         ]
-        ax1_title = "(a) 全 6 系統のフルバッチ 1 ステップ内訳（6 シード平均）"
+        ax1_title = "(a) 全 6 系統の比較"
         ax2_title = "(b) GPU 手法 3 系統の拡大比較"
         ylabel = "フルバッチ 1 ステップ実行時間 [ms]"
     else:
@@ -313,8 +313,8 @@ def make_fig4_3(lang: str, recomp: list):
             ("bwd", "Backward Pass", "#0D9488"),
             ("opt", "Optimizer & Zero-Grad", "#64748B"),
         ]
-        ax1_title = "(a) Full-Batch Step Breakdown Across All 6 Methods"
-        ax2_title = "(b) Zoomed Comparison of the 3 GPU Methods"
+        ax1_title = "(a) All 6 Methods"
+        ax2_title = "(b) Zoomed: 3 GPU Methods"
         ylabel = "Full-Batch Step Time [ms]"
 
     def draw_stacked(ax, groups, ylim, show_neg_label=False):
@@ -377,10 +377,10 @@ def make_fig4_4(lang: str, dl_bench: dict):
         l_raw = "DataLoader（元の μKG 構成）"
         l_prop = f"提案手法② GPU 版（ワーカー 0：{prop_mean:.2f} 秒）"
         l_floor = f"GPU モデル計算下限（約 {gpu_floor:.2f} 秒）"
-        ax1_title = "(a) ワーカー数に対する 1 エポック時間の推移"
-        ax1_xlabel = "DataLoader ワーカー数（Core i9-10900K，10 物理コア）"
+        ax1_title = "(a) ワーカー数に対する 1 エポック時間"
+        ax1_xlabel = "DataLoader ワーカー数"
         ax1_ylabel = "1 エポック実行時間 [秒]"
-        ax2_title = "(b) 計算下限と露出サンプリング待機の内訳"
+        ax2_title = "(b) GPU 計算下限と待機時間の内訳"
         ax2_ylabel = "1 エポック実行時間 [秒]"
         bar_labels = ["同期\n(w=0)", "事前構築\n(w=4)", "事前構築\n(w=8)", "事前構築\n(w=10)", "元構成\n(w=10)", "提案② GPU\n(w=0)"]
         lbl_gpu_step = "GPU モデル計算（順伝播・逆伝播・更新）"
@@ -391,10 +391,10 @@ def make_fig4_4(lang: str, dl_bench: dict):
         l_raw = r"DataLoader (Upstream $\mu$KG)"
         l_prop = f"Proposed 2 GPU (w=0: {prop_mean:.2f} s)"
         l_floor = f"GPU Compute Floor (~{gpu_floor:.2f} s)"
-        ax1_title = "(a) Epoch Time Scaling Across DataLoader Workers"
-        ax1_xlabel = "DataLoader Workers (Core i9-10900K, 10 Physical Cores)"
+        ax1_title = "(a) Epoch Time vs. Workers"
+        ax1_xlabel = "DataLoader Workers"
         ax1_ylabel = "Epoch Runtime [s]"
-        ax2_title = "(b) GPU Compute Floor vs. Exposed Sampling Overhead"
+        ax2_title = "(b) GPU Compute Floor vs. Wait Overhead"
         ax2_ylabel = "Epoch Runtime [s]"
         bar_labels = ["Sync\n(w=0)", "Pre-built\n(w=4)", "Pre-built\n(w=8)", "Pre-built\n(w=10)", "Upstream\n(w=10)", "Proposed 2\nGPU (w=0)"]
         lbl_gpu_step = "GPU Model Compute (Fwd + Bwd + Adam)"

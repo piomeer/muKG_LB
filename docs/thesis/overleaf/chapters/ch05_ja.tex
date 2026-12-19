@@ -21,7 +21,7 @@
   \mathrm{ESS}_i = \frac{1}{\sum_{j=1}^{K} w_{ij}^{2}}
   \label{eq:ess}
 \end{equation}
-全 $K=150$ 個の負例に均等な重み $1/K$ が割り当てられる場合は $\mathrm{ESS}_i = 150$ となり，少数の難負例に重みが集中するほど $\mathrm{ESS}_i$ は 1 に近づく．3 つの固定パラメータアンカーにおける頭側負例の重み占有率，同一正例内重複率，およびスロット ESS・唯一トリプル ESS の平均値を表~\ref{tab:ch5_anchor_obs} に，その主要傾向を図~\ref{fig:ch5_weight_ess} に示す．
+全 $K=150$ 個の負例に均等な重み $1/K$ が割り当てられる場合は $\mathrm{ESS}_i = 150$ となり，少数の難負例に重みが集中するほど $\mathrm{ESS}_i$ は 1 に近づく．3 つの固定パラメータアンカーにおける頭側負例の重み占有率，同一正例内重複率，およびスロット ESS・唯一トリプル ESS の平均値を表~\ref{tab:ch5_anchor_obs} に示す．また，頭側負例が占める softmax 重み割合を図~\ref{fig:ch5_weight_ess}(a) に，学習済みアンカーにおけるスロット ESS の比較を図~\ref{fig:ch5_weight_ess}(b) に示す．
 
 \begin{table}[tb]
   \centering
@@ -53,7 +53,7 @@
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig5_1_softmax_weight_ess_ja.png}
-  \caption{固定パラメータアンカーにおける自己敵対的重み分布の分析．(a) 頭側負例が占める softmax 重み割合（提案手法①では学習済みモデル上で約 60--61\% へ偏る），(b) 学習済みアンカーでのスロット ESS 比較（単方向化で 40--50\% 増加する一方，重複排除による差は 0.3\% 未満）．}
+  \caption{固定パラメータアンカーにおける自己敵対的重み分布および有効サンプル数．}
   \label{fig:ch5_weight_ess}
 \end{figure}
 

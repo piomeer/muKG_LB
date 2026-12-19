@@ -35,7 +35,7 @@
 \subsection{予備実験の結果と原因の切り分け}
 \label{subsec:prelim_results}
 
-予備実験における 3 群のテストデータに対する評価結果（3 シード平均），1 エポックあたりの学習時間（5 シード平均），および式~(\ref{eq:geom_ci}) によるペア幾何平均比を表~\ref{tab:prelim_results} に示す．また，テスト MRR の方向別内訳とペア幾何平均比の信頼区間を図~\ref{fig:prelim_mrr} に示す．
+予備実験における 3 群のテストデータに対する評価結果（3 シード平均），1 エポックあたりの学習時間（5 シード平均），および式~(\ref{eq:geom_ci}) によるペア幾何平均比を表~\ref{tab:prelim_results} に示す．また，全体・頭側・尾側ごとのテスト MRR（3 シード平均）を図~\ref{fig:prelim_mrr}(a) に，ペア幾何平均比と両側 95\% 信頼区間（灰破線は同等水準 1.00）を図~\ref{fig:prelim_mrr}(b) に示す．
 
 \begin{table}[tb]
   \centering
@@ -64,7 +64,7 @@
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig3_1_preliminary_mrr_ja.png}
-  \caption{予備実験におけるテスト MRR の比較．左図（a）は全体・頭側・尾側ごとの 3 シード平均値を，右図（b）はペア幾何平均比と両側 95\% 信頼区間（灰破線は同等水準 1.00）を示す．}
+  \caption{予備実験におけるテスト MRR およびペア幾何平均比の比較．}
   \label{fig:prelim_mrr}
 \end{figure}
 
@@ -98,7 +98,7 @@
 \subsection{要因分析の結果と提案手法の選定}
 \label{subsec:factorial_results}
 
-4 群の最良検証 MRR（3 シード平均），学習フェーズのみの平均所要時間，ならびに対数比によるペア比較および主効果・交互作用の集計結果を表~\ref{tab:factorial_results} に示し，方向別検証 MRR と効果の信頼区間を図~\ref{fig:factorial_ablation} に示す．
+4 群の最良検証 MRR（3 シード平均），学習フェーズのみの平均所要時間，ならびに対数比によるペア比較および主効果・交互作用の集計結果を表~\ref{tab:factorial_results} に示す．また，4 群の全体・頭側・尾側における最良検証 MRR を図~\ref{fig:factorial_ablation}(a) に，主効果および交互作用の幾何平均比と両側 95\% 信頼区間を図~\ref{fig:factorial_ablation}(b) に示す．
 
 \begin{table}[tb]
   \centering
@@ -129,7 +129,7 @@
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig3_2_factorial_ablation_ja.png}
-  \caption{$2 \times 2$ 要因分析実験の結果．左図（a）は 4 群の全体・頭側・尾側における最良検証 MRR を，右図（b）は主効果および交互作用の幾何平均比と両側 95\% 信頼区間を示す．}
+  \caption{$2 \times 2$ 要因分析実験における検証 MRR および各効果の比較．}
   \label{fig:factorial_ablation}
 \end{figure}
 
@@ -164,7 +164,7 @@
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig3_3_proposed_gpu_pipeline_ja.png}
-  \caption{提案手法②における GPU 並列負例サンプリングの処理フロー．正例バッチ全体に対して単方向マスクを固定した上で，候補生成・二分探索による衝突判定・ブールマスク更新を GPU 上で反復実行する．}
+  \caption{提案手法②における GPU 並列負例サンプリングの処理フロー．}
   \label{fig:proposed_pipeline}
 \end{figure}
 

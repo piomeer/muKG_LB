@@ -57,7 +57,7 @@ Within each paired seed, initial embedding weights and per-epoch positive mini-b
 \subsection{Overall, Head, and Tail Test Accuracy}
 \label{subsec:ch4_test_accuracy}
 
-Table~\ref{tab:ch4_test_metrics} reports the 12-seed arithmetic means on the official FB15k-237 test set, and Figure~\ref{fig:ch4_test_mrr_head_tail} visualizes overall, head, and tail test MRR alongside the primary paired geometric mean ratios.
+Table~\ref{tab:ch4_test_metrics} reports the 12-seed arithmetic means on the official FB15k-237 test set. Figure~\ref{fig:ch4_test_mrr_head_tail}(a) visualizes overall, head, and tail test MRR (mean $\pm$ SD), and Figure~\ref{fig:ch4_test_mrr_head_tail}(b) shows the primary paired geometric mean ratios with two-sided 95\% confidence intervals.
 
 \begin{table}[tb]
   \centering
@@ -90,7 +90,7 @@ Table~\ref{tab:ch4_test_metrics} reports the 12-seed arithmetic means on the off
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_1_test_mrr_head_tail_en.png}
-  \caption{Link prediction accuracy across 12 paired seeds on the official test set. (a) Overall, head, and tail test MRR (mean $\pm$ SD); (b) paired geometric mean ratios with two-sided 95\% confidence intervals.}
+  \caption{Link prediction accuracy comparison in the 12-seed official test evaluation.}
   \label{fig:ch4_test_mrr_head_tail}
 \end{figure}
 
@@ -99,7 +99,7 @@ Three findings stand out from Table~\ref{tab:ch4_test_metrics} and Figure~\ref{f
 \subsection{Impact of Deduplication, Learning Curves, and Cross-Seed Stability}
 \label{subsec:ch4_dedup_stability}
 
-Table~\ref{tab:ch4_paired_quality} summarizes the five primary paired test MRR ratios with 95\% confidence intervals, and Figure~\ref{fig:ch4_val_curves} plots the 12-seed validation MRR trajectories against both epoch count and elapsed wall-clock time.
+Table~\ref{tab:ch4_paired_quality} summarizes the five primary paired test MRR ratios with 95\% confidence intervals. For 1,000-epoch validation MRR trajectories (12-seed mean $\pm$ SD), Figure~\ref{fig:ch4_val_curves}(a) plots progress against epoch count and Figure~\ref{fig:ch4_val_curves}(b) plots progress against elapsed wall-clock time including periodic validation.
 
 \begin{table}[tb]
   \centering
@@ -122,7 +122,7 @@ Table~\ref{tab:ch4_paired_quality} summarizes the five primary paired test MRR r
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_2_val_learning_curves_en.png}
-  \caption{Validation MRR trajectories over 1,000 epochs (12-seed mean $\pm$ SD). (a) Against epoch count, Proposed~2, Proposed~3, and Conventional trajectories closely overlap; (b) against elapsed wall-clock time including periodic validation, Proposed~2 reaches the same accuracy band 4.86$\times$ faster.}
+  \caption{Validation MRR trajectories over 1,000 training epochs.}
   \label{fig:ch4_val_curves}
 \end{figure}
 
@@ -170,7 +170,7 @@ By contrast, enforcing within-positive deduplication in Proposed Method~3 (GPU) 
 \subsection{Stage-Level Breakdown and GPU Memory Usage}
 \label{subsec:ch4_stage_breakdown}
 
-Table~\ref{tab:ch4_stage_breakdown} lists the stage-synchronized step breakdown (6-seed mean) for both full and short batches across all six methods, and Figure~\ref{fig:ch4_stage_breakdown} illustrates the full-batch breakdown. Negative generation on the GPU includes placing the positive mini-batch onto the device inside the sampler, whereas H2D transfer records the standalone positive/negative transfer step (reflecting only minimal call/synchronization overhead when negatives remain resident on GPU).
+Table~\ref{tab:ch4_stage_breakdown} lists the stage-synchronized step breakdown (6-seed mean) for both full and short batches across all six methods. Figure~\ref{fig:ch4_stage_breakdown}(a) compares full-batch step breakdowns across all six methods, and Figure~\ref{fig:ch4_stage_breakdown}(b) zooms into the three GPU methods (values inside the red bars denote negative generation time in ms). Negative generation on the GPU includes placing the positive mini-batch onto the device inside the sampler, whereas H2D transfer records the standalone positive/negative transfer step (reflecting only minimal call/synchronization overhead when negatives remain resident on GPU).
 
 \begin{table}[tb]
   \centering
@@ -201,7 +201,7 @@ Table~\ref{tab:ch4_stage_breakdown} lists the stage-synchronized step breakdown 
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_3_stage_breakdown_en.png}
-  \caption{Full-batch stage-level step time breakdown across all six methods (6-seed mean). (a) Full scale across all six methods; (b) zoomed comparison of the three GPU methods (values inside red bars show negative generation time in ms).}
+  \caption{Full-batch stage-level step time comparison across all six methods.}
   \label{fig:ch4_stage_breakdown}
 \end{figure}
 
@@ -212,12 +212,12 @@ Regarding memory footprint, preflight profiling at $B=5{,}000$ confirmed that pe
 \subsection{Comparison Against Multi-Process \texttt{DataLoader} Strong Baseline}
 \label{subsec:ch4_dataloader_compare}
 
-In Section~\ref{subsec:conventional_bottleneck}, we observed that overlapping CPU sampling with GPU computation via multi-process \texttt{DataLoader} prefetching saturates at 8--10 workers on the 10-core Core i9-10900K, still leaving 36.1\%--41.5\% data-wait stall (Table~\ref{tab:dataloader_scaling}). Figure~\ref{fig:ch4_dataloader_strong_baseline} directly compares that multi-process scaling curve against Proposed Method~2 (GPU) measured in the identical session (0 workers, 3-epoch mean 2.988\,s, SD 0.005\,s).
+In Section~\ref{subsec:conventional_bottleneck}, we observed that overlapping CPU sampling with GPU computation via multi-process \texttt{DataLoader} prefetching saturates at 8--10 workers on the 10-core Core i9-10900K, still leaving 36.1\%--41.5\% data-wait stall (Table~\ref{tab:dataloader_scaling}). Here we directly compare that multi-process scaling curve against Proposed Method~2 (GPU) measured in the identical session (0 workers, 3-epoch mean 2.988\,s, SD 0.005\,s): Figure~\ref{fig:ch4_dataloader_strong_baseline}(a) plots epoch runtime across worker counts alongside Proposed Method~2 (GPU) and the GPU compute floor ($\sim$2.65\,s), and Figure~\ref{fig:ch4_dataloader_strong_baseline}(b) decomposes each configuration into GPU model compute and exposed data-wait/sampling overhead (values in parentheses give exposed overhead in seconds).
 
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_4_dataloader_strong_baseline_en.png}
-  \caption{Comparison between the multi-process \texttt{DataLoader} strong baseline and Proposed Method~2 (GPU) (Core i9-10900K 10 cores, RTX~3070, same-session 3-epoch mean). (a) Epoch runtime scaling vs.\ worker count alongside Proposed Method~2 (GPU) and the GPU compute floor; (b) decomposition into GPU model compute ($\sim$2.65\,s) and exposed data-wait / sampling overhead (parentheses indicate exposed overhead in seconds).}
+  \caption{Comparison between the multi-process \texttt{DataLoader} strong baseline and Proposed Method~2 (GPU).}
   \label{fig:ch4_dataloader_strong_baseline}
 \end{figure}
 
