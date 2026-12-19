@@ -140,7 +140,7 @@ Sun 等提出的 **RotatE** `[Sun2019]` 引入了自对抗负例采样加权，�
 | 模型与评分 | TransE（嵌入维度 $d=250$，L1 距离，边界 $\gamma=7.0$） |
 | 损失与优化器 | 自对抗损失（温度系数 $\alpha=2.0$），Adam（学习率 $5 \times 10^{-4}$） |
 | 批次与负例 | 批大小 $B=5{,}000$（54 完整批 + 2,115 短批），负例数 $K=150$ |
-| 重试上限 | 传统方法 $T_{\max}=10$，提案/比较 GPU 方法 $T_{\max}^{\mathrm{GPU}}=64$ |
+| 重试上限 | 传统方法 $T_{\max}=10$，提案手法①～③（GPU 版）$T_{\max}^{\mathrm{GPU}}=64$ |
 | GPU | NVIDIA GeForce RTX 3070（VRAM 8,192 MiB，46 SM，L2 4 MiB，驱动 550.67） |
 | CPU 与主内存 | Intel Core i9-10900K（10 核 20 线程，3.70 GHz），主内存 62.7 GiB，PyTorch CPU 线程数 10 |
 | 软件环境 | Linux (x86_64)，Python 3.13.12，PyTorch 2.7.1+cu118，CUDA 11.8 |

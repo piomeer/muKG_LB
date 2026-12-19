@@ -4,7 +4,7 @@
 \section{Introduction}
 \label{sec:ch4_intro}
 
-In Chapter~\ref{ch:method}, our preliminary and factorial experiments showed that mixing head and tail negative examples within the same positive example is the dominant cause of accuracy degradation, leading to the design and GPU-parallel implementation of our proposed method (single-direction, duplicates-allowed) and its deduplicated comparison variant. To directly answer Research Question~2 from Chapter~\ref{ch:introduction}, this chapter presents a comprehensive quantitative evaluation across 12 independent paired random seeds (204 independent training and evaluation runs in total).
+In Chapter~\ref{ch:method}, our preliminary and factorial experiments showed that mixing head and tail negative examples within the same positive example is the dominant cause of accuracy degradation, leading to the design and GPU-parallel implementation of Proposed Method~2 (single-direction, duplicates-allowed) and Proposed Method~3 (single-direction, deduplicated). To directly answer Research Question~2 from Chapter~\ref{ch:introduction}, this chapter presents a comprehensive quantitative evaluation across 12 independent paired random seeds (204 independent training and evaluation runs in total).
 
 Section~\ref{sec:ch4_setup} summarizes the evaluated methods, the four-stage experimental protocol, and the paired statistical methodology. Section~\ref{sec:ch4_accuracy} evaluates link prediction accuracy across overall, head, and tail queries, quantifies the effect of within-positive deduplication, and examines validation learning curves and cross-seed stability. Section~\ref{sec:ch4_efficiency} analyzes training efficiency through layered per-epoch speedups, stage-level step breakdowns and GPU memory usage, direct comparison against a multi-process \texttt{DataLoader} strong baseline, and total training time including periodic validation. Section~\ref{sec:ch4_summary} concludes the chapter.
 
@@ -26,16 +26,16 @@ Table~\ref{tab:ch4_methods} lists the six evaluated configurations and the evalu
     Method & Negative Sampling Rule and Execution Mode & Accuracy & Speed \\
     \midrule
     Conventional (CPU) & Synchronous reference of Algorithm~\ref{alg:conventional} (within-round without replacement, per-retry side redraw, unfiltered final round) & Yes & Yes \\
-    Mixed-Rule (GPU) & Fixed 75 head + 75 tail per positive, duplicates allowed, strict all-round filtering (GPU parallel) & Yes & Yes \\
-    Proposed (GPU) & Per-positive random single side locked across retries, duplicates allowed, strict all-round filtering (GPU parallel) & Yes & Yes \\
-    Proposed-Rule (CPU) & Same single-direction, duplicates-allowed rule executed via CPU tensors (10 threads) & --- & Yes \\
-    Comparison (GPU) & Same single-direction rule plus 2-stage stable-sort within-positive deduplication (GPU parallel) & Yes & Yes \\
-    Comparison-Rule (CPU) & Same single-direction, deduplicated rule executed via CPU tensors (10 threads) & --- & Yes \\
+    Proposed Method~1 (GPU) & Fixed 75 head + 75 tail per positive, duplicates allowed, strict all-round filtering (GPU parallel) & Yes & Yes \\
+    Proposed Method~2 (GPU) & Per-positive random single side locked across retries, duplicates allowed, strict all-round filtering (GPU parallel) & Yes & Yes \\
+    Proposed Method~2 (CPU) & Same single-direction, duplicates-allowed rule executed via CPU tensors (10 threads) & --- & Yes \\
+    Proposed Method~3 (GPU) & Same single-direction rule plus 2-stage stable-sort within-positive deduplication (GPU parallel) & Yes & Yes \\
+    Proposed Method~3 (CPU) & Same single-direction, deduplicated rule executed via CPU tensors (10 threads) & --- & Yes \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-In Table~\ref{tab:ch4_methods}, the Proposed-Rule (CPU) and Comparison-Rule (CPU) variants serve as rule-matched references that isolate the pure GPU execution speedup when keeping the exact sampling rule fixed. All GPU-designed variants (Mixed-Rule, Proposed, Comparison, and their CPU rule-matched counterparts) strictly filter both the original positive triple and $\mathcal{T}_{\mathrm{train}}$ across all rounds up to $T_{\max}^{\mathrm{GPU}} = 64$.
+In Table~\ref{tab:ch4_methods}, the Proposed Method~2 (CPU) and Proposed Method~3 (CPU) variants serve as rule-matched references that isolate the pure GPU execution speedup when keeping the exact sampling rule fixed. Proposed Methods~1--3 (both GPU and CPU counterparts) strictly filter both the original positive triple and $\mathcal{T}_{\mathrm{train}}$ across all rounds up to $T_{\max}^{\mathrm{GPU}} = 64$.
 
 \subsection{Four-Stage Evaluation Protocol and Statistical Analysis}
 \label{subsec:ch4_protocol}
@@ -43,7 +43,7 @@ In Table~\ref{tab:ch4_methods}, the Proposed-Rule (CPU) and Comparison-Rule (CPU
 To eliminate interference from synchronization barriers during throughput measurement and prevent test-set leakage during model selection, the evaluation was separated into four independent stages totaling 204 valid runs:
 
 \begin{enumerate}[leftmargin=1.8em]
-  \item Training and Periodic Validation (48 runs): Four methods (Conventional, Mixed-Rule, Proposed, Comparison) were trained for 1,000 epochs across 12 paired random seeds (501--512) completely disjoint from Chapter~\ref{ch:method}. Bidirectional validation (17,535 triples, filtered against train + valid) was run every 10 epochs, archiving 4,800 validation records in total.
+  \item Training and Periodic Validation (48 runs): Four methods (Conventional and Proposed Methods~1--3 on GPU) were trained for 1,000 epochs across 12 paired random seeds (501--512) completely disjoint from Chapter~\ref{ch:method}. Bidirectional validation (17,535 triples, filtered against train + valid) was run every 10 epochs, archiving 4,800 validation records in total.
   \item Official Test Evaluation (48 runs): Executed in batch only after all 48 training runs completed and best checkpoints (highest validation MRR; earliest epoch on ties) were frozen. Test metrics (overall, head, and tail MRR and Hits@$k$ for $k \in \{1, 3, 10\}$) were computed over all 20,466 test triples using mean-tie ranks filtered against all known correct triples (train + valid + test).
   \item Full-Epoch Timing (72 runs): All six methods were timed across 12 independent seeds (521--532) for 5 measured epochs after 1 warmup epoch using epoch-boundary synchronization only; each seed is represented by its 5-epoch mean.
   \item Stage-Synchronized Step Breakdown (36 runs): All six methods were profiled in separate processes across 6 independent seeds (541--546) with GPU synchronization barriers before and after negative generation, H2D transfer, forward/loss, backward pass, and optimizer update, aggregating full batches (54 per epoch) and the short batch (1 per epoch) separately.
@@ -72,15 +72,15 @@ Table~\ref{tab:ch4_test_metrics} reports the 12-seed arithmetic means on the off
     & Head & 0.226296 & 0.136259 & 0.254027 & 0.407815 \\
     & Tail & 0.412643 & 0.303288 & 0.465813 & 0.624971 \\
     \midrule
-    Mixed-Rule (GPU) & Overall & 0.293104 & 0.190104 & 0.331220 & 0.501474 \\
+    Proposed Method~1 (GPU) & Overall & 0.293104 & 0.190104 & 0.331220 & 0.501474 \\
     & Head & 0.213595 & 0.123127 & 0.238648 & 0.398734 \\
     & Tail & 0.372613 & 0.257081 & 0.423792 & 0.604213 \\
     \midrule
-    Proposed (GPU) & Overall & \textbf{0.319066} & 0.219148 & 0.359776 & 0.515972 \\
+    Proposed Method~2 (GPU) & Overall & \textbf{0.319066} & 0.219148 & 0.359776 & 0.515972 \\
     & Head & 0.226418 & 0.136470 & 0.253827 & 0.406841 \\
     & Tail & 0.411715 & 0.301826 & 0.465724 & 0.625102 \\
     \midrule
-    Comparison (GPU) & Overall & 0.319577 & 0.219374 & 0.360427 & 0.516711 \\
+    Proposed Method~3 (GPU) & Overall & 0.319577 & 0.219374 & 0.360427 & 0.516711 \\
     & Head & 0.227184 & 0.136804 & 0.255627 & 0.407965 \\
     & Tail & 0.411969 & 0.301944 & 0.465227 & 0.625456 \\
     \bottomrule
@@ -94,7 +94,7 @@ Table~\ref{tab:ch4_test_metrics} reports the 12-seed arithmetic means on the off
   \label{fig:ch4_test_mrr_head_tail}
 \end{figure}
 
-Three findings stand out from Table~\ref{tab:ch4_test_metrics} and Figure~\ref{fig:ch4_test_mrr_head_tail}. First, the proposed method (single-direction, duplicates-allowed, GPU) achieves an overall test MRR of 0.319066 (SD 0.000932), closely matching the conventional method's 0.319469 (SD 0.001132), with nearly identical Hits@1 (0.2191 vs.\ 0.2198), Hits@3 (0.3598 vs.\ 0.3599), and Hits@10 (0.5160 vs.\ 0.5164). Second, the mixed-rule GPU baseline drops to 0.293104 across all 12 seeds (paired geometric mean ratio 0.9175 vs.\ conventional, 95\% CI $[0.9143, 0.9206]$, an 8.25\% drop), confirming the preliminary degradation observed in Chapter~\ref{ch:method}; switching solely from mixed to single-direction generation on the identical GPU path restores test MRR by +8.86\%. Third, breaking down head and tail queries reveals a stark asymmetry: under the mixed rule, head MRR drops by 5.61\% (0.2263 $\rightarrow$ 0.2136) whereas tail MRR plunges by 9.70\% (0.4126 $\rightarrow$ 0.3726). The proposed method restores both head (0.2264) and tail (0.4117) accuracy to the conventional level. Chapter~\ref{ch:discussion} investigates the link between this asymmetric drop and self-adversarial weight allocation.
+Three findings stand out from Table~\ref{tab:ch4_test_metrics} and Figure~\ref{fig:ch4_test_mrr_head_tail}. First, Proposed Method~2 (GPU) achieves an overall test MRR of 0.319066 (SD 0.000932), closely matching the conventional method's 0.319469 (SD 0.001132), with nearly identical Hits@1 (0.2191 vs.\ 0.2198), Hits@3 (0.3598 vs.\ 0.3599), and Hits@10 (0.5160 vs.\ 0.5164). Second, Proposed Method~1 (GPU) drops to 0.293104 across all 12 seeds (paired geometric mean ratio 0.9175 vs.\ conventional, 95\% CI $[0.9143, 0.9206]$, an 8.25\% drop), confirming the preliminary degradation observed in Chapter~\ref{ch:method}; switching solely from Proposed Method~1 to Proposed Method~2 on the identical GPU path restores test MRR by +8.86\%. Third, breaking down head and tail queries reveals a stark asymmetry: under Proposed Method~1, head MRR drops by 5.61\% (0.2263 $\rightarrow$ 0.2136) whereas tail MRR plunges by 9.70\% (0.4126 $\rightarrow$ 0.3726). Proposed Method~2 restores both head (0.2264) and tail (0.4117) accuracy to the conventional level. Chapter~\ref{ch:discussion} investigates the link between this asymmetric drop and self-adversarial weight allocation.
 
 \subsection{Impact of Deduplication, Learning Curves, and Cross-Seed Stability}
 \label{subsec:ch4_dedup_stability}
@@ -110,11 +110,11 @@ Table~\ref{tab:ch4_paired_quality} summarizes the five primary paired test MRR r
     \toprule
     Comparison (Num.\ / Denom.) & Geom.\ Ratio & 95\% CI & Interpretation \\
     \midrule
-    Proposed (GPU) / Conventional (CPU) & \textbf{0.9987} & $[0.9958,\ 1.0017]$ & Spans 1.0; preserves conventional accuracy \\
-    Comparison (GPU) / Conventional (CPU) & 1.0003 & $[0.9980,\ 1.0027]$ & Spans 1.0; preserves conventional accuracy \\
-    Comparison (GPU) / Proposed (GPU) & 1.0016 & $[0.9987,\ 1.0045]$ & +0.16\% point est., spans 1.0 (no clear gain) \\
-    Proposed (GPU) / Mixed-Rule (GPU) & \textbf{1.0886} & $[1.0853,\ 1.0918]$ & +8.86\% recovery via single-direction rule \\
-    Comparison (GPU) / Mixed-Rule (GPU) & 1.0903 & $[1.0870,\ 1.0936]$ & +9.03\% recovery via single-direction rule \\
+    Proposed Method~2 (GPU) / Conventional (CPU) & \textbf{0.9987} & $[0.9958,\ 1.0017]$ & Spans 1.0; preserves conventional accuracy \\
+    Proposed Method~3 (GPU) / Conventional (CPU) & 1.0003 & $[0.9980,\ 1.0027]$ & Spans 1.0; preserves conventional accuracy \\
+    Proposed~3 (GPU) / Proposed~2 (GPU) & 1.0016 & $[0.9987,\ 1.0045]$ & +0.16\% point est., spans 1.0 (no clear gain) \\
+    Proposed Method~2 (GPU) / Proposed Method~1 (GPU) & \textbf{1.0886} & $[1.0853,\ 1.0918]$ & +8.86\% recovery via single-direction rule \\
+    Proposed Method~3 (GPU) / Proposed Method~1 (GPU) & 1.0903 & $[1.0870,\ 1.0936]$ & +9.03\% recovery via single-direction rule \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -122,13 +122,13 @@ Table~\ref{tab:ch4_paired_quality} summarizes the five primary paired test MRR r
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_2_val_learning_curves_en.png}
-  \caption{Validation MRR trajectories over 1,000 epochs (12-seed mean $\pm$ SD). (a) Against epoch count, Proposed, Comparison, and Conventional trajectories closely overlap; (b) against elapsed wall-clock time including periodic validation, Proposed reaches the same accuracy band 4.86$\times$ faster.}
+  \caption{Validation MRR trajectories over 1,000 epochs (12-seed mean $\pm$ SD). (a) Against epoch count, Proposed~2, Proposed~3, and Conventional trajectories closely overlap; (b) against elapsed wall-clock time including periodic validation, Proposed~2 reaches the same accuracy band 4.86$\times$ faster.}
   \label{fig:ch4_val_curves}
 \end{figure}
 
-As Table~\ref{tab:ch4_paired_quality} confirms, the proposed-to-conventional paired geometric mean ratio is 0.9987 with a tight 95\% CI of $[0.9958, 1.0017]$ spanning 1.0, demonstrating virtually zero accuracy loss. Comparing the deduplicated comparison variant (overall MRR 0.319577, ratio 1.0003 vs.\ conventional) against the duplicates-allowed proposed method yields a ratio of 1.0016 ($[0.9987, 1.0045]$), which likewise spans 1.0 and provides no statistically clear additional accuracy gain across 12 seeds---fully consistent with the Chapter~\ref{ch:method} ablation main effect (1.0011).
+As Table~\ref{tab:ch4_paired_quality} confirms, the Proposed Method~2 to Conventional paired geometric mean ratio is 0.9987 with a tight 95\% CI of $[0.9958, 1.0017]$ spanning 1.0, demonstrating virtually zero accuracy loss. Comparing Proposed Method~3 (overall MRR 0.319577, ratio 1.0003 vs.\ conventional) against Proposed Method~2 yields a ratio of 1.0016 ($[0.9987, 1.0045]$), which likewise spans 1.0 and provides no statistically clear additional accuracy gain across 12 seeds---fully consistent with the Chapter~\ref{ch:method} ablation main effect (1.0011).
 
-Across individual seeds, Conventional (0.318172--0.321598), Proposed (0.317639--0.320500), and Comparison (0.318200--0.321326) all cluster tightly with zero overlap against Mixed-Rule (0.290581--0.295189). Figure~\ref{fig:ch4_val_curves}(a) further verifies that the validation MRR curves of the proposed and comparison methods track the conventional optimization trajectory from epoch 10 through epoch 1,000 without divergence.
+Across individual seeds, Conventional (0.318172--0.321598), Proposed~2 (0.317639--0.320500), and Proposed~3 (0.318200--0.321326) all cluster tightly with zero overlap against Proposed~1 (0.290581--0.295189). Figure~\ref{fig:ch4_val_curves}(a) further verifies that the validation MRR curves of Proposed Methods~2 and~3 track the conventional optimization trajectory from epoch 10 through epoch 1,000 without divergence.
 
 \section{Training Efficiency and Bottleneck Shift}
 \label{sec:ch4_efficiency}
@@ -148,24 +148,24 @@ Table~\ref{tab:ch4_epoch_speed} presents the full-epoch training times (12-seed 
     Method / Comparison & Epoch Time [s] & Paired Ratio & 95\% CI \\
     \midrule
     Conventional (CPU, sync.\ reference) & 25.242 $\pm$ 0.404 & --- & --- \\
-    Comparison-Rule (CPU, 10 threads) & 13.320 $\pm$ 0.179 & --- & --- \\
-    Proposed-Rule (CPU, 10 threads) & 10.630 $\pm$ 0.098 & --- & --- \\
-    Comparison (GPU, deduplicated) & 3.649 $\pm$ 0.006 & --- & --- \\
-    Mixed-Rule (GPU, duplicates allowed) & 3.002 $\pm$ 0.004 & --- & --- \\
-    Proposed (GPU, duplicates allowed) & \textbf{2.992 $\pm$ 0.005} & --- & --- \\
+    Proposed Method~3 (CPU, 10 threads) & 13.320 $\pm$ 0.179 & --- & --- \\
+    Proposed Method~2 (CPU, 10 threads) & 10.630 $\pm$ 0.098 & --- & --- \\
+    Proposed Method~3 (GPU, deduplicated) & 3.649 $\pm$ 0.006 & --- & --- \\
+    Proposed Method~1 (GPU, duplicates allowed) & 3.002 $\pm$ 0.004 & --- & --- \\
+    Proposed Method~2 (GPU, duplicates allowed) & \textbf{2.992 $\pm$ 0.005} & --- & --- \\
     \midrule
-    End-to-End Speedup: Conv.\ (CPU) / Proposed (GPU) & --- & \textbf{8.4368$\times$} & $[8.3489,\ 8.5255]$ \\
-    End-to-End Speedup: Conv.\ (CPU) / Comparison (GPU) & --- & 6.9167$\times$ & $[6.8513,\ 6.9827]$ \\
-    Matched-Rule GPU Speedup: Proposed-Rule CPU / GPU & --- & \textbf{3.5532$\times$} & $[3.5312,\ 3.5753]$ \\
-    Matched-Rule GPU Speedup: Comparison-Rule CPU / GPU & --- & 3.6499$\times$ & $[3.6174,\ 3.6828]$ \\
-    Deduplication Cost: Comparison (GPU) / Proposed (GPU) & --- & 1.2198$\times$ & $[1.2179,\ 1.2216]$ \\
+    End-to-End Speedup: Conv.\ (CPU) / Proposed~2 (GPU) & --- & \textbf{8.4368$\times$} & $[8.3489,\ 8.5255]$ \\
+    End-to-End Speedup: Conv.\ (CPU) / Proposed~3 (GPU) & --- & 6.9167$\times$ & $[6.8513,\ 6.9827]$ \\
+    Matched-Rule GPU Speedup: Proposed~2 CPU / GPU & --- & \textbf{3.5532$\times$} & $[3.5312,\ 3.5753]$ \\
+    Matched-Rule GPU Speedup: Proposed~3 CPU / GPU & --- & 3.6499$\times$ & $[3.6174,\ 3.6828]$ \\
+    Deduplication Cost: Proposed~3 (GPU) / Proposed~2 (GPU) & --- & 1.2198$\times$ & $[1.2179,\ 1.2216]$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Table~\ref{tab:ch4_epoch_speed} shows that the proposed method reduces full-epoch time from 25.242\,s to 2.992\,s (SD 0.005\,s), achieving an 8.44$\times$ paired speedup (8.4368$\times$, 95\% CI $[8.3489, 8.5255]$). This total speedup cleanly decomposes into two layers: PyTorch CPU tensorization (25.242\,s $\rightarrow$ 10.630\,s, $\sim$2.37$\times$) and pure matched-rule GPU parallel execution (10.630\,s $\rightarrow$ 2.992\,s, 3.55$\times$, 95\% CI $[3.5312, 3.5753]$). Moreover, Proposed (2.992\,s) matches Mixed-Rule GPU (3.002\,s), confirming that locking a per-positive direction mask adds zero measurable runtime overhead.
+Table~\ref{tab:ch4_epoch_speed} shows that Proposed Method~2 reduces full-epoch time from 25.242\,s to 2.992\,s (SD 0.005\,s), achieving an 8.44$\times$ paired speedup (8.4368$\times$, 95\% CI $[8.3489, 8.5255]$). This total speedup cleanly decomposes into two layers: PyTorch CPU tensorization (25.242\,s $\rightarrow$ 10.630\,s, $\sim$2.37$\times$) and pure matched-rule GPU parallel execution (10.630\,s $\rightarrow$ 2.992\,s, 3.55$\times$, 95\% CI $[3.5312, 3.5753]$). Moreover, Proposed Method~2 (2.992\,s) matches Proposed Method~1 (3.002\,s), confirming that locking a per-positive direction mask adds zero measurable runtime overhead.
 
-By contrast, enforcing within-positive deduplication in Comparison (GPU) slows each epoch to 3.649\,s---a +21.98\% overhead (ratio 1.2198, $[1.2179, 1.2216]$) relative to Proposed (GPU)---while lowering the end-to-end speedup to 6.92$\times$. Combined with the absence of clear accuracy gain in Section~\ref{subsec:ch4_dedup_stability}, the duplicates-allowed proposed method achieves a strictly stronger accuracy--efficiency trade-off.
+By contrast, enforcing within-positive deduplication in Proposed Method~3 (GPU) slows each epoch to 3.649\,s---a +21.98\% overhead (ratio 1.2198, $[1.2179, 1.2216]$) relative to Proposed Method~2 (GPU)---while lowering the end-to-end speedup to 6.92$\times$. Combined with the absence of clear accuracy gain in Section~\ref{subsec:ch4_dedup_stability}, Proposed Method~2 achieves a strictly stronger accuracy--efficiency trade-off.
 
 \subsection{Stage-Level Breakdown and GPU Memory Usage}
 \label{subsec:ch4_stage_breakdown}
@@ -183,16 +183,16 @@ Table~\ref{tab:ch4_stage_breakdown} lists the stage-synchronized step breakdown 
     \midrule
     Conventional (CPU) & Full & 414.730 & 1.791 & 26.756 & 21.705 & 0.899 & 465.882 \\
     & Short & 171.285 & 0.881 & 11.418 & 9.914 & 0.902 & 194.399 \\
-    Comp.-Rule (CPU) & Full & 190.442 & 1.772 & 26.747 & 21.702 & 0.904 & 241.568 \\
+    Proposed~3 (CPU) & Full & 190.442 & 1.772 & 26.747 & 21.702 & 0.904 & 241.568 \\
     & Short & 63.987 & 0.832 & 11.394 & 9.908 & 0.903 & 87.025 \\
-    Prop.-Rule (CPU) & Full & 143.512 & 1.748 & 26.723 & 21.682 & 0.892 & 194.557 \\
+    Proposed~2 (CPU) & Full & 143.512 & 1.748 & 26.723 & 21.682 & 0.892 & 194.557 \\
     & Short & 43.390 & 0.755 & 11.366 & 9.889 & 0.893 & 66.293 \\
     \midrule
-    Mixed-Rule (GPU) & Full & 7.113 & 0.050 & 25.095 & 21.519 & 0.833 & 54.610 \\
+    Proposed Method~1 (GPU) & Full & 7.113 & 0.050 & 25.095 & 21.519 & 0.833 & 54.610 \\
     & Short & 3.323 & 0.040 & 10.707 & 9.763 & 0.832 & 24.664 \\
-    Proposed (GPU) & Full & \textbf{7.074} & \textbf{0.050} & 24.987 & 21.527 & 0.832 & \textbf{54.470} \\
+    Proposed Method~2 (GPU) & Full & \textbf{7.074} & \textbf{0.050} & 24.987 & 21.527 & 0.832 & \textbf{54.470} \\
     & Short & 3.320 & 0.040 & 10.664 & 9.769 & 0.830 & 24.624 \\
-    Comparison (GPU) & Full & 19.158 & 0.048 & 25.017 & 21.529 & 0.829 & 66.581 \\
+    Proposed Method~3 (GPU) & Full & 19.158 & 0.048 & 25.017 & 21.529 & 0.829 & 66.581 \\
     & Short & 8.335 & 0.039 & 10.675 & 9.770 & 0.826 & 29.647 \\
     \bottomrule
   \end{tabular}
@@ -205,25 +205,25 @@ Table~\ref{tab:ch4_stage_breakdown} lists the stage-synchronized step breakdown 
   \label{fig:ch4_stage_breakdown}
 \end{figure}
 
-As shown in Table~\ref{tab:ch4_stage_breakdown} and Figure~\ref{fig:ch4_stage_breakdown}, the proposed method compresses full-batch negative generation from 414.730\,ms down to 7.074\,ms ($\sim$58.6$\times$ faster), reducing total step time from 465.882\,ms to 54.470\,ms. Negative generation reduction (407.656\,ms) accounts for 99.1\% of the total 411.412\,ms step savings, while forward/loss ($\sim$25.0--26.8\,ms), backward ($\sim$21.5--21.7\,ms), and optimizer/zero-grad ($\sim$0.83--0.90\,ms) remain nearly invariant across methods. Negative sampling drops to 12.99\% of step time, restoring GPU model computation ($\sim$87\%) as the dominant work. In Figure~\ref{fig:ch4_stage_breakdown}(b), the comparison variant spends 19.158\,ms on negative generation (+12.084\,ms, or 2.71$\times$ slower than Proposed), directly confirming the $\mathcal{O}(BK\log K)$ cost of two-stage stable sorting analyzed in Section~\ref{subsec:dedup_extension}.
+As shown in Table~\ref{tab:ch4_stage_breakdown} and Figure~\ref{fig:ch4_stage_breakdown}, Proposed Method~2 compresses full-batch negative generation from 414.730\,ms down to 7.074\,ms ($\sim$58.6$\times$ faster), reducing total step time from 465.882\,ms to 54.470\,ms. Negative generation reduction (407.656\,ms) accounts for 99.1\% of the total 411.412\,ms step savings, while forward/loss ($\sim$25.0--26.8\,ms), backward ($\sim$21.5--21.7\,ms), and optimizer/zero-grad ($\sim$0.83--0.90\,ms) remain nearly invariant across methods. Negative sampling drops to 12.99\% of step time, restoring GPU model computation ($\sim$87\%) as the dominant work. In Figure~\ref{fig:ch4_stage_breakdown}(b), Proposed Method~3 spends 19.158\,ms on negative generation (+12.084\,ms, or 2.71$\times$ slower than Proposed Method~2), directly confirming the $\mathcal{O}(BK\log K)$ cost of two-stage stable sorting analyzed in Section~\ref{subsec:dedup_extension}.
 
 Regarding memory footprint, preflight profiling at $B=5{,}000$ confirmed that peak reserved VRAM across all six configurations stayed at most 37.2\% of the RTX~3070's 8,192\,MiB capacity, with zero out-of-memory errors across all 204 runs.
 
 \subsection{Comparison Against Multi-Process \texttt{DataLoader} Strong Baseline}
 \label{subsec:ch4_dataloader_compare}
 
-In Section~\ref{subsec:conventional_bottleneck}, we observed that overlapping CPU sampling with GPU computation via multi-process \texttt{DataLoader} prefetching saturates at 8--10 workers on the 10-core Core i9-10900K, still leaving 36.1\%--41.5\% data-wait stall (Table~\ref{tab:dataloader_scaling}). Figure~\ref{fig:ch4_dataloader_strong_baseline} directly compares that multi-process scaling curve against the proposed GPU method measured in the identical session (0 workers, 3-epoch mean 2.988\,s, SD 0.005\,s).
+In Section~\ref{subsec:conventional_bottleneck}, we observed that overlapping CPU sampling with GPU computation via multi-process \texttt{DataLoader} prefetching saturates at 8--10 workers on the 10-core Core i9-10900K, still leaving 36.1\%--41.5\% data-wait stall (Table~\ref{tab:dataloader_scaling}). Figure~\ref{fig:ch4_dataloader_strong_baseline} directly compares that multi-process scaling curve against Proposed Method~2 (GPU) measured in the identical session (0 workers, 3-epoch mean 2.988\,s, SD 0.005\,s).
 
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.98\linewidth]{figures/fig4_4_dataloader_strong_baseline_en.png}
-  \caption{Comparison between the multi-process \texttt{DataLoader} strong baseline and Proposed GPU (Core i9-10900K 10 cores, RTX~3070, same-session 3-epoch mean). (a) Epoch runtime scaling vs.\ worker count alongside Proposed GPU and the GPU compute floor; (b) decomposition into GPU model compute ($\sim$2.65\,s) and exposed data-wait / sampling overhead (parentheses indicate exposed overhead in seconds).}
+  \caption{Comparison between the multi-process \texttt{DataLoader} strong baseline and Proposed Method~2 (GPU) (Core i9-10900K 10 cores, RTX~3070, same-session 3-epoch mean). (a) Epoch runtime scaling vs.\ worker count alongside Proposed Method~2 (GPU) and the GPU compute floor; (b) decomposition into GPU model compute ($\sim$2.65\,s) and exposed data-wait / sampling overhead (parentheses indicate exposed overhead in seconds).}
   \label{fig:ch4_dataloader_strong_baseline}
 \end{figure}
 
-Figure~\ref{fig:ch4_dataloader_strong_baseline}(a) shows that Proposed GPU (2.988\,s) outperforms synchronous execution (0 workers) by 8.67$\times$ (pre-built set, 25.911\,s) to 9.16$\times$ (upstream $\mu$KG, 27.366\,s) and moderate multiprocessing (4 workers) by 2.26$\times$ (6.760\,s) to 2.49$\times$ (7.448\,s). Even against the saturated 10-core strong baseline, Proposed GPU remains 1.39$\times$--1.40$\times$ faster than the pre-built set variant (4.162\,s at 8 workers; 4.197\,s at 10 workers) and 1.52$\times$ faster than upstream $\mu$KG (4.551\,s at 10 workers).
+Figure~\ref{fig:ch4_dataloader_strong_baseline}(a) shows that Proposed Method~2 (GPU) (2.988\,s) outperforms synchronous execution (0 workers) by 8.67$\times$ (pre-built set, 25.911\,s) to 9.16$\times$ (upstream $\mu$KG, 27.366\,s) and moderate multiprocessing (4 workers) by 2.26$\times$ (6.760\,s) to 2.49$\times$ (7.448\,s). Even against the saturated 10-core strong baseline, Proposed Method~2 (GPU) remains 1.39$\times$--1.40$\times$ faster than the pre-built set variant (4.162\,s at 8 workers; 4.197\,s at 10 workers) and 1.52$\times$ faster than upstream $\mu$KG (4.551\,s at 10 workers).
 
-Interpreted through Amdahl's Law in Figure~\ref{fig:ch4_dataloader_strong_baseline}(b), the fixed GPU model compute floor (forward + backward + Adam) is $\sim$2.65\,s/epoch regardless of worker count, capping the theoretical maximum speedup over the saturated strong baseline (4.162--4.551\,s) at 1.57$\times$--1.72$\times$ even for an infinitely fast sampler. Proposed GPU cuts exposed non-compute overhead from 1.50--1.89\,s down to $\sim$0.34\,s (a 4.5$\times$--5.6$\times$ reduction), recovering $\sim$78\%--82\% of all theoretically recoverable wait time while requiring zero extra CPU worker processes, eliminating host-RAM replication of $\mathcal{T}_{\mathrm{train}}$, and reducing epoch-time jitter from SD 0.171\,s (10 workers) down to 0.005\,s.
+Interpreted through Amdahl's Law in Figure~\ref{fig:ch4_dataloader_strong_baseline}(b), the fixed GPU model compute floor (forward + backward + Adam) is $\sim$2.65\,s/epoch regardless of worker count, capping the theoretical maximum speedup over the saturated strong baseline (4.162--4.551\,s) at 1.57$\times$--1.72$\times$ even for an infinitely fast sampler. Proposed Method~2 (GPU) cuts exposed non-compute overhead from 1.50--1.89\,s down to $\sim$0.34\,s (a 4.5$\times$--5.6$\times$ reduction), recovering $\sim$78\%--82\% of all theoretically recoverable wait time while requiring zero extra CPU worker processes, eliminating host-RAM replication of $\mathcal{T}_{\mathrm{train}}$, and reducing epoch-time jitter from SD 0.171\,s (10 workers) down to 0.005\,s.
 
 \subsection{Total Training Time Including Periodic Validation and Next Bottleneck}
 \label{subsec:ch4_wallclock}
@@ -240,20 +240,20 @@ Table~\ref{tab:ch4_wallclock} reports the 12-seed mean wall-clock breakdown for 
     Method & Training [h] & Validation [h] & Total Time [h] & Val.\ Share [\%] & Test Time [s] \\
     \midrule
     Conventional (CPU) & 7.239 & 0.767 & 8.070 & 9.51 & 37.545 \\
-    Mixed-Rule (GPU) & 0.833 & 0.769 & 1.664 & 46.25 & 37.627 \\
-    Proposed (GPU) & \textbf{0.831} & 0.767 & \textbf{1.659} & \textbf{46.24} & 37.657 \\
-    Comparison (GPU) & 1.012 & 0.771 & 1.846 & 41.80 & 37.427 \\
+    Proposed Method~1 (GPU) & 0.833 & 0.769 & 1.664 & 46.25 & 37.627 \\
+    Proposed Method~2 (GPU) & \textbf{0.831} & 0.767 & \textbf{1.659} & \textbf{46.24} & 37.657 \\
+    Proposed Method~3 (GPU) & 1.012 & 0.771 & 1.846 & 41.80 & 37.427 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-As shown in Table~\ref{tab:ch4_wallclock} and Figure~\ref{fig:ch4_val_curves}(b), the proposed method reduces pure training time for 1,000 epochs by 8.71$\times$ (7.239\,h $\rightarrow$ 0.831\,h) and cuts total end-to-end training time including periodic validation by 4.86$\times$ (8.070\,h $\rightarrow$ 1.659\,h; Comparison GPU achieves 4.37$\times$ at 1.846\,h), while official test time stays constant at 37.4--37.7\,s.
+As shown in Table~\ref{tab:ch4_wallclock} and Figure~\ref{fig:ch4_val_curves}(b), Proposed Method~2 reduces pure training time for 1,000 epochs by 8.71$\times$ (7.239\,h $\rightarrow$ 0.831\,h) and cuts total end-to-end training time including periodic validation by 4.86$\times$ (8.070\,h $\rightarrow$ 1.659\,h; Proposed Method~3 achieves 4.37$\times$ at 1.846\,h), while official test time stays constant at 37.4--37.7\,s.
 
-Crucially, accelerating negative sampling exposes a structural bottleneck shift: fixed-frequency validation (0.767\,h), which represented only 9.51\% of total time under the conventional method, rises to 46.24\% ($\sim$46.2\%; 41.80\% under Comparison) once training is compressed to 0.831\,h. This illustrates Amdahl's Law at the end-to-end training level and identifies adaptive validation scheduling or faster link-prediction evaluation as the primary next target for further wall-clock reduction.
+Crucially, accelerating negative sampling exposes a structural bottleneck shift: fixed-frequency validation (0.767\,h), which represented only 9.51\% of total time under the conventional method, rises to 46.24\% ($\sim$46.2\%; 41.80\% under Proposed Method~3) once training is compressed to 0.831\,h. This illustrates Amdahl's Law at the end-to-end training level and identifies adaptive validation scheduling or faster link-prediction evaluation as the primary next target for further wall-clock reduction.
 
 \section{Summary}
 \label{sec:ch4_summary}
 
-This chapter quantitatively evaluated the proposed method across 204 independent runs (12 paired seeds) on FB15k-237 with TransE, directly answering Research Question~2. In link prediction accuracy, the proposed method achieved a paired test MRR geometric mean ratio of 0.9987 ($[0.9958, 1.0017]$) relative to the conventional method, preserving both head and tail accuracy while fully eliminating the 8.25\% overall (9.70\% tail) drop seen under the mixed rule (+8.86\% recovery). Enforcing within-positive deduplication added +21.98\% epoch time without demonstrating clear accuracy gain (ratio 1.0016, $[0.9987, 1.0045]$), establishing the duplicates-allowed proposed method as the superior practical trade-off.
+This chapter quantitatively evaluated Proposed Method~2 across 204 independent runs (12 paired seeds) on FB15k-237 with TransE, directly answering Research Question~2. In link prediction accuracy, Proposed Method~2 achieved a paired test MRR geometric mean ratio of 0.9987 ($[0.9958, 1.0017]$) relative to the conventional method, preserving both head and tail accuracy while fully eliminating the 8.25\% overall (9.70\% tail) drop seen under Proposed Method~1 (+8.86\% recovery). Enforcing within-positive deduplication added +21.98\% epoch time without demonstrating clear accuracy gain (ratio 1.0016, $[0.9987, 1.0045]$), establishing Proposed Method~2 as the superior practical trade-off.
 
-In training efficiency, the proposed method accelerated full-epoch training by 8.44$\times$ over the conventional synchronous reference (25.242\,s $\rightarrow$ 2.992\,s) and 3.55$\times$ over its rule-matched CPU counterpart, compressing full-batch negative generation from 414.730\,ms to 7.074\,ms. Even against a saturated 10-core multi-process \texttt{DataLoader} baseline (4.162--4.551\,s), it remained 1.39$\times$--1.52$\times$ faster with zero extra CPU workers, recovering $\sim$78\%--82\% of the theoretical Amdahl headroom above the $\sim$2.65\,s GPU compute floor. Total wall-clock time including periodic validation dropped 4.86$\times$ (8.070\,h $\rightarrow$ 1.659\,h), exposing fixed-frequency validation ($\sim$46.2\%) as the next bottleneck. Chapter~\ref{ch:discussion} analyzes the self-adversarial weight distribution behind the asymmetric tail drop and discusses related work, scope, and limitations.
+In training efficiency, Proposed Method~2 accelerated full-epoch training by 8.44$\times$ over the conventional synchronous reference (25.242\,s $\rightarrow$ 2.992\,s) and 3.55$\times$ over its rule-matched CPU counterpart, compressing full-batch negative generation from 414.730\,ms to 7.074\,ms. Even against a saturated 10-core multi-process \texttt{DataLoader} baseline (4.162--4.551\,s), it remained 1.39$\times$--1.52$\times$ faster with zero extra CPU workers, recovering $\sim$78\%--82\% of the theoretical Amdahl headroom above the $\sim$2.65\,s GPU compute floor. Total wall-clock time including periodic validation dropped 4.86$\times$ (8.070\,h $\rightarrow$ 1.659\,h), exposing fixed-frequency validation ($\sim$46.2\%) as the next bottleneck. Chapter~\ref{ch:discussion} analyzes the self-adversarial weight distribution behind the asymmetric tail drop and discusses related work, scope, and limitations.

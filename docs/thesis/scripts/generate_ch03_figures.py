@@ -34,28 +34,28 @@ def make_fig3_1(lang: str):
     )
 
     if lang == "ja":
-        groups = ["従来手法（CPU）", "混在規則（CPU）", "混在規則（GPU）"]
+        groups = ["従来手法（CPU）", "提案手法①（CPU 版）", "提案手法①（GPU 版）"]
         categories = ["全体", "頭側予測", "尾側予測"]
         ax1_title = "(a) テストデータに対する MRR（3 シード平均）"
         ax1_ylabel = "テスト MRR"
         ax2_title = "(b) ペア幾何平均比と両側 95% 信頼区間"
         ax2_xlabel = "テスト MRR 比"
         comp_labels = [
-            "混在規則（GPU）\n／従来手法（CPU）",
-            "混在規則（CPU）\n／従来手法（CPU）",
-            "混在規則（GPU）\n／混在規則（CPU）",
+            "提案手法①（GPU 版）\n／従来手法（CPU）",
+            "提案手法①（CPU 版）\n／従来手法（CPU）",
+            "提案手法①（GPU 版）\n／提案手法①（CPU 版）",
         ]
     else:
-        groups = ["Conventional (CPU)", "Mixed-Rule (CPU)", "Mixed-Rule (GPU)"]
+        groups = ["Conventional (CPU)", "Proposed 1 (CPU)", "Proposed 1 (GPU)"]
         categories = ["Overall", "Head", "Tail"]
         ax1_title = "(a) Test MRR by Query Side (3-Seed Mean)"
         ax1_ylabel = "Test MRR"
         ax2_title = "(b) Paired Geometric Mean Ratios (95% CI)"
         ax2_xlabel = "Test MRR Ratio"
         comp_labels = [
-            "Mixed-Rule (GPU)\n/ Conventional (CPU)",
-            "Mixed-Rule (CPU)\n/ Conventional (CPU)",
-            "Mixed-Rule (GPU)\n/ Mixed-Rule (CPU)",
+            "Proposed 1 (GPU)\n/ Conventional (CPU)",
+            "Proposed 1 (CPU)\n/ Conventional (CPU)",
+            "Proposed 1 (GPU)\n/ Proposed 1 (CPU)",
         ]
 
     vals = np.array([
@@ -130,10 +130,10 @@ def make_fig3_2(lang: str):
 
     if lang == "ja":
         groups = [
-            "混在・重複許容",
+            "提案手法①（混在・重複許容）",
             "混在・重複排除",
-            "単方向・重複許容（提案）",
-            "単方向・重複排除（比較）",
+            "提案手法②（単方向・重複許容）",
+            "提案手法③（単方向・重複排除）",
         ]
         categories = ["全体", "頭側予測", "尾側予測"]
         ax1_title = "(a) 2×2 要因分析における最良検証 MRR（3 シード平均）"
@@ -147,10 +147,10 @@ def make_fig3_2(lang: str):
         ]
     else:
         groups = [
-            "Mixed-Dup",
-            "Mixed-Uniq",
-            "Single-Dup (Proposed)",
-            "Single-Uniq (Deduplicated)",
+            "Proposed 1 (Mixed, Dup.)",
+            "Mixed, Dedup.",
+            "Proposed 2 (Single, Dup.)",
+            "Proposed 3 (Single, Dedup.)",
         ]
         categories = ["Overall", "Head", "Tail"]
         ax1_title = "(a) Best Validation MRR in 2x2 Ablation (3-Seed Mean)"
@@ -235,7 +235,7 @@ def make_fig3_3(lang: str):
     ax.axis("off")
 
     if lang == "ja":
-        title = "提案手法における GPU 並列負例サンプリングの処理フロー"
+        title = "提案手法②における GPU 並列負例サンプリングの処理フロー"
         gpu_banner = "GPU デバイスメモリ上のテンソル演算（正例バッチ B 件を一括処理）"
         in_lbl = "正例ミニバッチ\n[B, 3]"
         ktrain_lbl = "GPU 常駐ソート済み\n配列 K_train\n(int64 キー，約 2.18 MB)"
@@ -250,9 +250,9 @@ def make_fig3_3(lang: str):
         retry_lbl = "あり（round < 64）：マスク更新し再試行"
         done_lbl = "なし（全スロット確定）：\n負例テンソル [B, K, 3] 出力"
         err_lbl = "上限 64 回到達時：\n明示的エラー\n（無検証出力なし）"
-        ext_lbl = "重複排除版（比較手法）の追加処理：事前容量検証 ＋ 各ラウンドでの 2 段階安定ソートによる重複検出"
+        ext_lbl = "提案手法③（重複排除版）の追加処理：事前容量検証 ＋ 各ラウンドでの 2 段階安定ソートによる重複検出"
     else:
-        title = "Processing Flow of the Proposed GPU-Parallel Negative Sampling Method"
+        title = "Processing Flow of Proposed Method 2 (GPU-Parallel Negative Sampling)"
         gpu_banner = "GPU Tensor Operations (Bulk Parallel Execution across Batch Size B)"
         in_lbl = "Positive Batch\n[B, 3]"
         ktrain_lbl = "GPU-Resident Sorted\nArray K_train\n(int64, ~2.18 MB)"
@@ -267,7 +267,7 @@ def make_fig3_3(lang: str):
         retry_lbl = "Yes (round < 64): update pending mask & retry"
         done_lbl = "No (all valid):\nOutput [B, K, 3] on GPU"
         err_lbl = "Exhausted (64 rounds):\nRaise explicit error"
-        ext_lbl = "Deduplicated Variant Extension: Pre-sampling capacity check + two-stage stable sort per round to flag duplicates"
+        ext_lbl = "Proposed Method 3 (Deduplicated) Extension: Pre-sampling capacity check + two-stage stable sort per round"
 
     ax.text(6.3, 5.72, title, ha="center", va="center", fontproperties=fp(lang, 11.5, "bold"), color="#0F172A")
 

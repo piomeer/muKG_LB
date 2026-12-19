@@ -245,7 +245,7 @@ Sun らによる RotatE~\cite{Sun2019} は，式~(\ref{eq:adv_weight}) に示し
     モデル・スコア関数 & TransE（埋め込み次元 $d=250$，L1 距離，マージン $\gamma=7.0$） \\
     損失関数・最適化 & 自己敵対的損失（温度係数 $\alpha=2.0$），Adam（学習率 $5 \times 10^{-4}$） \\
     バッチ・負例設定 & バッチサイズ $B=5{,}000$（54 フルバッチ＋2,115 件端数バッチ），負例数 $K=150$ \\
-    再試行上限 & 従来手法 $T_{\max}=10$，提案・比較 GPU 手法 $T_{\max}^{\mathrm{GPU}}=64$ \\
+    再試行上限 & 従来手法 $T_{\max}=10$，提案手法①～③（GPU 版） $T_{\max}^{\mathrm{GPU}}=64$ \\
     GPU & NVIDIA GeForce RTX 3070（VRAM 8,192\,MiB，46 SM，L2 4\,MiB，ドライバ 550.67） \\
     CPU・主記憶 & Intel Core i9-10900K（10 コア 20 スレッド，3.70\,GHz），主記憶 62.7\,GiB，PyTorch CPU スレッド数 10 \\
     ソフトウェア環境 & Linux (x86\_64)，Python 3.13.12，PyTorch 2.7.1+cu118，CUDA 11.8 \\

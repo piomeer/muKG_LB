@@ -244,7 +244,7 @@ To quantify the bottleneck of the conventional method before introducing any GPU
     Model \& Scoring & TransE (embedding dim $d=250$, L1 distance, margin $\gamma=7.0$) \\
     Loss \& Optimizer & Self-adversarial loss (temperature $\alpha=2.0$), Adam (learning rate $5 \times 10^{-4}$) \\
     Batch \& Negatives & Batch size $B=5{,}000$ (54 full batches + 2,115-triple short batch), $K=150$ \\
-    Retry Limits & Conventional $T_{\max}=10$; proposed / comparison GPU methods $T_{\max}^{\mathrm{GPU}}=64$ \\
+    Retry Limits & Conventional $T_{\max}=10$; Proposed Methods~1--3 (GPU) $T_{\max}^{\mathrm{GPU}}=64$ \\
     GPU & NVIDIA GeForce RTX 3070 (8,192\,MiB VRAM, 46 SMs, 4\,MiB L2, driver 550.67) \\
     CPU \& Host RAM & Intel Core i9-10900K (10 cores / 20 threads, 3.70\,GHz), 62.7\,GiB RAM, PyTorch CPU threads $= 10$ \\
     Software Stack & Linux (x86\_64), Python 3.13.12, PyTorch 2.7.1+cu118, CUDA 11.8 \\

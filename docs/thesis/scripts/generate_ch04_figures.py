@@ -54,9 +54,9 @@ def make_fig4_1(lang: str, recomp: list, summary: dict):
     if lang == "ja":
         g_labels = [
             "従来手法（CPU）",
-            "混在規則（GPU）",
-            "提案手法（GPU）",
-            "比較手法（GPU）",
+            "提案手法①（GPU 版）",
+            "提案手法②（GPU 版）",
+            "提案手法③（GPU 版）",
         ]
         cats = ["全体", "頭側予測", "尾側予測"]
         ax1_title = "(a) テストデータに対する MRR（12 シード平均±SD）"
@@ -64,18 +64,18 @@ def make_fig4_1(lang: str, recomp: list, summary: dict):
         ax2_title = "(b) ペア幾何平均比と両側 95% 信頼区間"
         ax2_xlabel = "テスト MRR 比（12 ペア）"
         comp_defs = [
-            ("提案手法／従来手法", "M10-GPU/A", "#0D9488"),
-            ("比較手法／従来手法", "M11-GPU/A", "#2563EB"),
-            ("比較手法／提案手法", "M11-GPU/M10-GPU", "#6366F1"),
-            ("提案手法／混在規則", "M10-GPU/M00", "#0F766E"),
-            ("混在規則／従来手法", "M00/A", "#D97706"),
+            ("提案手法②／従来手法", "M10-GPU/A", "#0D9488"),
+            ("提案手法③／従来手法", "M11-GPU/A", "#2563EB"),
+            ("提案手法③／提案手法②", "M11-GPU/M10-GPU", "#6366F1"),
+            ("提案手法②／提案手法①", "M10-GPU/M00", "#0F766E"),
+            ("提案手法①／従来手法", "M00/A", "#D97706"),
         ]
     else:
         g_labels = [
             "Conventional (CPU)",
-            "Mixed-Rule (GPU)",
-            "Proposed (GPU)",
-            "Comparison (GPU)",
+            "Proposed 1 (GPU)",
+            "Proposed 2 (GPU)",
+            "Proposed 3 (GPU)",
         ]
         cats = ["Overall", "Head", "Tail"]
         ax1_title = "(a) Test MRR by Query Side (12-Seed Mean +/- SD)"
@@ -83,11 +83,11 @@ def make_fig4_1(lang: str, recomp: list, summary: dict):
         ax2_title = "(b) Paired Geometric Mean Ratios (95% CI)"
         ax2_xlabel = "Test MRR Ratio (12 Pairs)"
         comp_defs = [
-            ("Proposed / Conv.", "M10-GPU/A", "#0D9488"),
-            ("Comparison / Conv.", "M11-GPU/A", "#2563EB"),
-            ("Comparison / Proposed", "M11-GPU/M10-GPU", "#6366F1"),
-            ("Proposed / Mixed", "M10-GPU/M00", "#0F766E"),
-            ("Mixed / Conv.", "M00/A", "#D97706"),
+            ("Proposed 2 / Conv.", "M10-GPU/A", "#0D9488"),
+            ("Proposed 3 / Conv.", "M11-GPU/A", "#2563EB"),
+            ("Proposed 3 / Proposed 2", "M11-GPU/M10-GPU", "#6366F1"),
+            ("Proposed 2 / Proposed 1", "M10-GPU/M00", "#0F766E"),
+            ("Proposed 1 / Conv.", "M00/A", "#D97706"),
         ]
 
     cat_keys = ["overall", "head", "tail"]
@@ -119,7 +119,7 @@ def make_fig4_1(lang: str, recomp: list, summary: dict):
     ax1.set_xticks(x)
     ax1.set_xticklabels(cats, fontproperties=fp(lang, 9.5))
     ax1.set_ylabel(ax1_ylabel, fontproperties=fp(lang, 9.5))
-    ax1.set_ylim(0, 0.495)
+    ax1.set_ylim(0, 0.545)
     ax1.set_title(ax1_title, fontproperties=fp(lang, 9.8, "bold"), pad=8)
     ax1.grid(axis="y", linestyle="--", alpha=0.45, zorder=0)
     ax1.spines["top"].set_visible(False)
@@ -181,9 +181,9 @@ def make_fig4_2(lang: str, recomp: list):
     q_tasks = [x for x in recomp if x["task"]["kind"] == "Q"]
     specs = [
         ("A", "#475569", "-", "従来手法（CPU）", "Conventional (CPU)"),
-        ("M00", "#D97706", "--", "混在規則（GPU）", "Mixed-Rule (GPU)"),
-        ("M10-GPU", "#0D9488", "-", "提案手法（GPU）", "Proposed (GPU)"),
-        ("M11-GPU", "#2563EB", "-.", "比較手法（GPU）", "Comparison (GPU)"),
+        ("M00", "#D97706", "--", "提案手法①（GPU 版）", "Proposed 1 (GPU)"),
+        ("M10-GPU", "#0D9488", "-", "提案手法②（GPU 版）", "Proposed 2 (GPU)"),
+        ("M11-GPU", "#2563EB", "-.", "提案手法③（GPU 版）", "Proposed 3 (GPU)"),
     ]
 
     for g, col, ls, lbl_ja, lbl_en in specs:
@@ -211,7 +211,7 @@ def make_fig4_2(lang: str, recomp: list):
         ax2.set_title("(b) 検証 MRR の経過時間推移（定期検証を含む）", fontproperties=fp(lang, 9.6, "bold"), pad=8)
         ax2.set_xlabel("学習開始からの経過時間 [時間]", fontproperties=fp(lang, 9.5))
         ax2.set_ylabel("検証 MRR", fontproperties=fp(lang, 9.5))
-        ann_prop = "提案手法完了\n1.66 時間（4.86 倍）"
+        ann_prop = "提案手法②完了\n1.66 時間（4.86 倍）"
         ann_conv = "従来手法完了\n8.07 時間"
     else:
         ax1.set_title("(a) Validation MRR vs. Epoch (12-Seed Mean +/- SD)", fontproperties=fp(lang, 9.6, "bold"), pad=8)
@@ -220,7 +220,7 @@ def make_fig4_2(lang: str, recomp: list):
         ax2.set_title("(b) Validation MRR vs. Wall-Clock Time (Incl. Validation)", fontproperties=fp(lang, 9.6, "bold"), pad=8)
         ax2.set_xlabel("Elapsed Wall-Clock Time [hours]", fontproperties=fp(lang, 9.5))
         ax2.set_ylabel("Validation MRR", fontproperties=fp(lang, 9.5))
-        ann_prop = "Proposed Done\n1.66 h (4.86x)"
+        ann_prop = "Proposed 2 Done\n1.66 h (4.86x)"
         ann_conv = "Conventional Done\n8.07 h"
 
     for ax in (ax1, ax2):
@@ -281,11 +281,11 @@ def make_fig4_3(lang: str, recomp: list):
     if lang == "ja":
         lbl_map = {
             "A": "従来手法\n（CPU）",
-            "M11-CPU": "比較同規則\n（CPU）",
-            "M10-CPU": "提案同規則\n（CPU）",
-            "M11-GPU": "比較手法\n（GPU）",
-            "M00": "混在規則\n（GPU）",
-            "M10-GPU": "提案手法\n（GPU）",
+            "M11-CPU": "提案手法③\n（CPU 版）",
+            "M10-CPU": "提案手法②\n（CPU 版）",
+            "M11-GPU": "提案手法③\n（GPU 版）",
+            "M00": "提案手法①\n（GPU 版）",
+            "M10-GPU": "提案手法②\n（GPU 版）",
         }
         st_labels = [
             ("neg", "負例生成", "#DC2626"),
@@ -300,11 +300,11 @@ def make_fig4_3(lang: str, recomp: list):
     else:
         lbl_map = {
             "A": "Conv.\n(CPU)",
-            "M11-CPU": "Comp.-Rule\n(CPU)",
-            "M10-CPU": "Prop.-Rule\n(CPU)",
-            "M11-GPU": "Comparison\n(GPU)",
-            "M00": "Mixed-Rule\n(GPU)",
-            "M10-GPU": "Proposed\n(GPU)",
+            "M11-CPU": "Proposed 3\n(CPU)",
+            "M10-CPU": "Proposed 2\n(CPU)",
+            "M11-GPU": "Proposed 3\n(GPU)",
+            "M00": "Proposed 1\n(GPU)",
+            "M10-GPU": "Proposed 2\n(GPU)",
         }
         st_labels = [
             ("neg", "Negative Sampling", "#DC2626"),
@@ -375,28 +375,28 @@ def make_fig4_4(lang: str, dl_bench: dict):
     if lang == "ja":
         l_clean = "DataLoader（事前構築集合版）"
         l_raw = "DataLoader（元の μKG 構成）"
-        l_prop = f"提案手法 GPU（ワーカー 0：{prop_mean:.2f} 秒）"
+        l_prop = f"提案手法② GPU 版（ワーカー 0：{prop_mean:.2f} 秒）"
         l_floor = f"GPU モデル計算下限（約 {gpu_floor:.2f} 秒）"
         ax1_title = "(a) ワーカー数に対する 1 エポック時間の推移"
         ax1_xlabel = "DataLoader ワーカー数（Core i9-10900K，10 物理コア）"
         ax1_ylabel = "1 エポック実行時間 [秒]"
         ax2_title = "(b) 計算下限と露出サンプリング待機の内訳"
         ax2_ylabel = "1 エポック実行時間 [秒]"
-        bar_labels = ["同期\n(w=0)", "事前構築\n(w=4)", "事前構築\n(w=8)", "事前構築\n(w=10)", "元構成\n(w=10)", "提案 GPU\n(w=0)"]
+        bar_labels = ["同期\n(w=0)", "事前構築\n(w=4)", "事前構築\n(w=8)", "事前構築\n(w=10)", "元構成\n(w=10)", "提案② GPU\n(w=0)"]
         lbl_gpu_step = "GPU モデル計算（順伝播・逆伝播・更新）"
         lbl_wait = "露出データ待機／サンプリング残余"
-        ann_sat = "10 コア飽和\n（提案比 1.39〜1.52 倍遅い）"
+        ann_sat = "10 コア飽和\n（提案②比 1.39〜1.52 倍遅い）"
     else:
         l_clean = "DataLoader (Pre-built Set)"
         l_raw = r"DataLoader (Upstream $\mu$KG)"
-        l_prop = f"Proposed GPU (w=0: {prop_mean:.2f} s)"
+        l_prop = f"Proposed 2 GPU (w=0: {prop_mean:.2f} s)"
         l_floor = f"GPU Compute Floor (~{gpu_floor:.2f} s)"
         ax1_title = "(a) Epoch Time Scaling Across DataLoader Workers"
         ax1_xlabel = "DataLoader Workers (Core i9-10900K, 10 Physical Cores)"
         ax1_ylabel = "Epoch Runtime [s]"
         ax2_title = "(b) GPU Compute Floor vs. Exposed Sampling Overhead"
         ax2_ylabel = "Epoch Runtime [s]"
-        bar_labels = ["Sync\n(w=0)", "Pre-built\n(w=4)", "Pre-built\n(w=8)", "Pre-built\n(w=10)", "Upstream\n(w=10)", "Proposed\nGPU (w=0)"]
+        bar_labels = ["Sync\n(w=0)", "Pre-built\n(w=4)", "Pre-built\n(w=8)", "Pre-built\n(w=10)", "Upstream\n(w=10)", "Proposed 2\nGPU (w=0)"]
         lbl_gpu_step = "GPU Model Compute (Fwd + Bwd + Adam)"
         lbl_wait = "Exposed Data-Wait / Sampling Overhead"
         ann_sat = "10-Core Saturation\n(1.39x-1.52x slower)"
@@ -441,9 +441,9 @@ def make_fig4_4(lang: str, dl_bench: dict):
     # Panel (b): Zoomed stacked comparison on key configurations (excluding w=0? No, cap or show w=4,8,10,raw10,prop? Wait: w=0 is 25.9s so it would crush 2.99s!)
     # Better: show w=2, w=4, w=8, w=10 (clean), w=10 (upstream), Proposed GPU (w=0) on 0..14s scale!
     if lang == "ja":
-        bar_labels = ["事前構築\n(w=2)", "事前構築\n(w=4)", "事前構築\n(w=8)", "事前構築\n(w=10)", "元構成\n(w=10)", "提案 GPU\n(w=0)"]
+        bar_labels = ["事前構築\n(w=2)", "事前構築\n(w=4)", "事前構築\n(w=8)", "事前構築\n(w=10)", "元構成\n(w=10)", "提案② GPU\n(w=0)"]
     else:
-        bar_labels = ["Pre-built\n(w=2)", "Pre-built\n(w=4)", "Pre-built\n(w=8)", "Pre-built\n(w=10)", "Upstream\n(w=10)", "Proposed\nGPU (w=0)"]
+        bar_labels = ["Pre-built\n(w=2)", "Pre-built\n(w=4)", "Pre-built\n(w=8)", "Pre-built\n(w=10)", "Upstream\n(w=10)", "Proposed 2\nGPU (w=0)"]
 
     c_map = {r["num_workers"]: r for r in clean}
     r_map = {r["num_workers"]: r for r in raw}

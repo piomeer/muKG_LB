@@ -33,12 +33,12 @@ def make_fig5_1(lang: str):
     )
 
     if lang == "ja":
-        anchors3 = ["初期パラメータ\n（未学習）", "従来手法\n学習済み最良", "混在規則\n学習済み最良"]
-        anchors2 = ["従来手法\n学習済み最良", "混在規則\n学習済み最良"]
-        lbl_m00 = "混在・重複許容"
+        anchors3 = ["初期パラメータ\n（未学習）", "従来手法\n学習済み最良", "提案手法①\n学習済み最良"]
+        anchors2 = ["従来手法\n学習済み最良", "提案手法①\n学習済み最良"]
+        lbl_m00 = "提案手法①（混在・重複許容）"
         lbl_m01 = "混在・重複排除"
-        lbl_m10 = "提案手法（単方向・重複許容）"
-        lbl_m11 = "比較手法（単方向・重複排除）"
+        lbl_m10 = "提案手法②（単方向・重複許容）"
+        lbl_m11 = "提案手法③（単方向・重複排除）"
         lbl_ref50 = "均等配分（50%）"
         ax1_title = "(a) 頭側負例が占める自己敵対的 softmax 重み割合"
         ax1_ylabel = "頭側負例の重み占有率 [%]"
@@ -47,12 +47,12 @@ def make_fig5_1(lang: str):
         ann_gap = "+50.0%\n（単方向化）"
         ann_dup = "重複排除の差\n< 0.3%"
     else:
-        anchors3 = ["Initial Weights\n(Untrained)", "Conventional\nTrained Best", "Mixed-Rule\nTrained Best"]
-        anchors2 = ["Conventional\nTrained Best", "Mixed-Rule\nTrained Best"]
-        lbl_m00 = "Mixed, Dup. Allowed"
+        anchors3 = ["Initial Weights\n(Untrained)", "Conventional\nTrained Best", "Proposed 1\nTrained Best"]
+        anchors2 = ["Conventional\nTrained Best", "Proposed 1\nTrained Best"]
+        lbl_m00 = "Proposed 1 (Mixed, Dup. Allowed)"
         lbl_m01 = "Mixed, Deduplicated"
-        lbl_m10 = "Proposed (Single-Dir., Dup. Allowed)"
-        lbl_m11 = "Comparison (Single-Dir., Dedup.)"
+        lbl_m10 = "Proposed 2 (Single-Dir., Dup. Allowed)"
+        lbl_m11 = "Proposed 3 (Single-Dir., Dedup.)"
         lbl_ref50 = "Balanced Split (50%)"
         ax1_title = "(a) Head-Negative Share of Self-Adversarial Weight"
         ax1_ylabel = "Head-Negative Weight Share [%]"

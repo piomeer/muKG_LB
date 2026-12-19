@@ -4,7 +4,7 @@
 \section{Introduction}
 \label{sec:ch5_intro}
 
-The 204-run evaluation in Chapter~\ref{ch:evaluation} established that mixing head and tail negative examples within each positive example degrades overall test MRR by 8.25\% (and tail MRR by 9.70\%), whereas our proposed single-direction GPU sampler preserves conventional accuracy (paired ratio 0.9987) while accelerating per-epoch training by 8.44$\times$ over the synchronous baseline and by 1.39$\times$--1.52$\times$ even over a saturated 10-core \texttt{DataLoader} strong baseline.
+The 204-run evaluation in Chapter~\ref{ch:evaluation} established that mixing head and tail negative examples within each positive example degrades overall test MRR by 8.25\% (and tail MRR by 9.70\%), whereas Proposed Method~2 (GPU) preserves conventional accuracy (paired ratio 0.9987) while accelerating per-epoch training by 8.44$\times$ over the synchronous baseline and by 1.39$\times$--1.52$\times$ even over a saturated 10-core \texttt{DataLoader} strong baseline.
 
 This chapter interprets those findings and defines their boundaries. Section~\ref{sec:ch5_mechanism} analyzes fixed-parameter self-adversarial weight distributions and effective sample size (ESS) to explain both the asymmetric tail drop under mixed sampling and the minimal impact of deduplication. Section~\ref{sec:ch5_related} contrasts our design with RotatE and modern KGE frameworks to distill reusable design principles for GPU negative sampling. Section~\ref{sec:ch5_validity} details applicability scope, engineering scalability limits, and threats to validity, and Section~\ref{sec:ch5_summary} concludes the chapter.
 
@@ -16,7 +16,7 @@ This chapter interprets those findings and defines their boundaries. Section~\re
 
 As defined in Eq.~(\ref{eq:adv_weight}) of Chapter~\ref{ch:background}, self-adversarial negative sampling allocates a shared normalized weight budget $\sum_{j=1}^{K} w_{ij} = 1$ across all $K=150$ negative candidates of positive example $i$, with $w_{ij} \propto \exp(-\alpha z_{ij}^-)$ ($\alpha = 2.0$) concentrating exponentially on candidates with smaller distance $z_{ij}^-$.
 
-To inspect how this weight competition behaves under mixed versus single-direction sampling, we evaluated all four sampling policies (Mixed / Single-Direction $\times$ Duplicates-Allowed / Deduplicated) on identical mini-batch inputs across three fixed-parameter anchors: untrained initial weights, the best trained checkpoint of the conventional method, and the best trained checkpoint of the mixed-rule baseline. To measure weight concentration per positive example, we define the Effective Sample Size (ESS) as
+To inspect how this weight competition behaves under mixed versus single-direction sampling, we evaluated all four sampling policies (Mixed / Single-Direction $\times$ Duplicates-Allowed / Deduplicated) on identical mini-batch inputs across three fixed-parameter anchors: untrained initial weights, the best trained checkpoint of the conventional method, and the best trained checkpoint of Proposed Method~1. To measure weight concentration per positive example, we define the Effective Sample Size (ESS) as
 \begin{equation}
   \mathrm{ESS}_i = \frac{1}{\sum_{j=1}^{K} w_{ij}^{2}}.
   \label{eq:ess}
@@ -32,20 +32,20 @@ Uniform weights $1/K$ yield $\mathrm{ESS}_i = 150$, whereas concentration onto a
     \toprule
     Parameter Anchor & Sampling Policy & Head Weight [\%] & Dup.\ Rate [\%] & Slot ESS & Unique ESS \\
     \midrule
-    Initial Weights & Mixed, Dup.\ Allowed & 50.18 & 0.259 & 107.03 & 106.50 \\
+    Initial Weights & Proposed~1 (Mixed, Dup.\ Allowed) & 50.18 & 0.259 & 107.03 & 106.50 \\
     (Untrained) & Mixed, Deduplicated & 50.18 & 0.000 & 107.02 & 107.02 \\
-    & Proposed (Single-Dir., Dup.\ Allowed) & 50.05 & 0.518 & 112.41 & 111.30 \\
-    & Comparison (Single-Dir., Dedup.) & 50.05 & 0.000 & 112.40 & 112.40 \\
+    & Proposed~2 (Single-Dir., Dup.\ Allowed) & 50.05 & 0.518 & 112.41 & 111.30 \\
+    & Proposed~3 (Single-Dir., Dedup.) & 50.05 & 0.000 & 112.40 & 112.40 \\
     \midrule
-    Conventional & Mixed, Dup.\ Allowed & \textbf{60.82} & 0.259 & \textbf{9.10} & 9.07 \\
+    Conventional & Proposed~1 (Mixed, Dup.\ Allowed) & \textbf{60.82} & 0.259 & \textbf{9.10} & 9.07 \\
     Trained Best & Mixed, Deduplicated & 60.82 & 0.000 & 9.09 & 9.09 \\
-    & Proposed (Single-Dir., Dup.\ Allowed) & 50.05 & 0.518 & \textbf{13.65} & 13.55 \\
-    & Comparison (Single-Dir., Dedup.) & 50.05 & 0.000 & 13.61 & 13.61 \\
+    & Proposed~2 (Single-Dir., Dup.\ Allowed) & 50.05 & 0.518 & \textbf{13.65} & 13.55 \\
+    & Proposed~3 (Single-Dir., Dedup.) & 50.05 & 0.000 & 13.61 & 13.61 \\
     \midrule
-    Mixed-Rule & Mixed, Dup.\ Allowed & \textbf{60.12} & 0.259 & \textbf{8.31} & 8.28 \\
+    Proposed~1 & Proposed~1 (Mixed, Dup.\ Allowed) & \textbf{60.12} & 0.259 & \textbf{8.31} & 8.28 \\
     Trained Best & Mixed, Deduplicated & 60.13 & 0.000 & 8.30 & 8.30 \\
-    & Proposed (Single-Dir., Dup.\ Allowed) & 50.05 & 0.518 & \textbf{11.60} & 11.51 \\
-    & Comparison (Single-Dir., Dedup.) & 50.05 & 0.000 & 11.57 & 11.57 \\
+    & Proposed~2 (Single-Dir., Dup.\ Allowed) & 50.05 & 0.518 & \textbf{11.60} & 11.51 \\
+    & Proposed~3 (Single-Dir., Dedup.) & 50.05 & 0.000 & 11.57 & 11.57 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -59,9 +59,9 @@ Uniform weights $1/K$ yield $\mathrm{ESS}_i = 150$, whereas concentration onto a
 
 Table~\ref{tab:ch5_anchor_obs} and Figure~\ref{fig:ch5_weight_ess} provide three mechanistic clues consistent with Chapter~\ref{ch:evaluation}:
 
-First, trained models exhibit severe head-over-tail weight absorption under mixed sampling. At random initialization, mixed sampling allocates 50.18\% weight to head negatives, matching the 75/75 count split. On both trained anchors, however, head negatives absorb 60.82\% (conventional anchor) and 60.12\% (mixed anchor) of total softmax weight despite equal 50/50 counts, compressing tail negatives down to 39.18\%--39.88\%. Because FB15k-237 contains many asymmetric ($N$-to-1) relations, head-corrupted candidates frequently exhibit smaller L1 distances than tail-corrupted ones and capture disproportionate exponential weight under $\alpha = 2.0$. Under single-direction sampling, each positive normalizes exclusively within head or tail candidates, guaranteeing 100\% of the row weight budget to tail negatives whenever tail replacement is selected (maintaining a balanced 50.05\% mean across positives). A counterfactual intervention that separately normalizes the 75 head and 75 tail negatives to 0.5 each within mixed rows alters the immediate negative gradient to cosine similarity 0.967--0.969 relative to shared softmax, confirming direct gradient distortion aligned with the 9.70\% tail MRR collapse (vs.\ 5.61\% on head).
+First, trained models exhibit severe head-over-tail weight absorption under mixed sampling. At random initialization, mixed sampling allocates 50.18\% weight to head negatives, matching the 75/75 count split. On both trained anchors, however, head negatives absorb 60.82\% (conventional anchor) and 60.12\% (Proposed Method~1 anchor) of total softmax weight despite equal 50/50 counts, compressing tail negatives down to 39.18\%--39.88\%. Because FB15k-237 contains many asymmetric ($N$-to-1) relations, head-corrupted candidates frequently exhibit smaller L1 distances than tail-corrupted ones and capture disproportionate exponential weight under $\alpha = 2.0$. Under single-direction sampling, each positive normalizes exclusively within head or tail candidates, guaranteeing 100\% of the row weight budget to tail negatives whenever tail replacement is selected (maintaining a balanced 50.05\% mean across positives). A counterfactual intervention that separately normalizes the 75 head and 75 tail negatives to 0.5 each within mixed rows alters the immediate negative gradient to cosine similarity 0.967--0.969 relative to shared softmax, confirming direct gradient distortion aligned with the 9.70\% tail MRR collapse (vs.\ 5.61\% on head).
 
-Second, single-direction sampling substantially widens Effective Sample Size. On the trained anchors (Figure~\ref{fig:ch5_weight_ess}(b)), slot ESS rises from 9.10 to 13.65 (+50.0\%) on the conventional anchor and from 8.31 to 11.60 (+39.6\%) on the mixed anchor, indicating that avoiding cross-direction score competition prevents a tiny handful of hard head negatives from monopolizing updates.
+Second, single-direction sampling substantially widens Effective Sample Size. On the trained anchors (Figure~\ref{fig:ch5_weight_ess}(b)), slot ESS rises from 9.10 to 13.65 (+50.0\%) on the conventional anchor and from 8.31 to 11.60 (+39.6\%) on the Proposed Method~1 anchor, indicating that avoiding cross-direction score competition prevents a tiny handful of hard head negatives from monopolizing updates.
 
 Third, the audit explains why deduplication adds +21.98\% runtime without measurable accuracy gain. Across all anchors, duplicate rates are only 0.259\% (mixed) and 0.518\% (single-direction), and removing duplicates shifts head weight share by at most 0.01 percentage points and slot ESS by less than 0.3\% (13.65 vs.\ 13.61; 11.60 vs.\ 11.57).
 
@@ -73,7 +73,7 @@ We note an important methodological boundary: these three anchors represent stat
 \subsection{Granularity Difference vs.\ RotatE and Honest Contribution Boundary}
 \label{subsec:ch5_rotate}
 
-As acknowledged in Chapter~\ref{ch:background}, neither single-direction negative sampling nor self-adversarial weighting is invented by this study; both appear in the official RotatE implementation~\cite{Sun2019}. Nevertheless, the two designs differ in granularity and execution architecture: RotatE alternates head-only and tail-only batches at the mini-batch level on CPU NumPy before H2D transfer, whereas our proposed method preserves $\mu$KG's per-positive random single-side granularity (matching the no-retry behavior of Algorithm~\ref{alg:conventional}) while executing end-to-end on the GPU via sorted 64-bit integer keys and bounded masked retries.
+As acknowledged in Chapter~\ref{ch:background}, neither single-direction negative sampling nor self-adversarial weighting is invented by this study; both appear in the official RotatE implementation~\cite{Sun2019}. Nevertheless, the two designs differ in granularity and execution architecture: RotatE alternates head-only and tail-only batches at the mini-batch level on CPU NumPy before H2D transfer, whereas Proposed Method~2 preserves $\mu$KG's per-positive random single-side granularity (matching the no-retry behavior of Algorithm~\ref{alg:conventional}) while executing end-to-end on the GPU via sorted 64-bit integer keys and bounded masked retries.
 
 Accordingly, our scholarly contribution lies in (1) empirically uncovering and isolating the system--algorithm coupling whereby naive GPU parallelization causes $>$8\% MRR loss via rule drift, (2) orthogonally decoupling replacement policy from deduplication to identify the accuracy-critical invariant, and (3) delivering an end-to-end GPU implementation backed by layered efficiency analysis against both synchronous CPU and 10-core multi-process \texttt{DataLoader} strong baselines.
 
