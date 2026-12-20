@@ -1,0 +1,98 @@
+{
+  "E-M10-CPU-501.json": {
+    "bytes": 952,
+    "sha256": "3b301ad21a06ce023587fcc28bce223fec4aadf92bf47d1cd8d52320213b136d"
+  },
+  "E-M10-CPU-502.json": {
+    "bytes": 952,
+    "sha256": "1543eb93de3ad1a7416b83e7cb9376878e800fc634ad1a4d10645ee56c1dc4d4"
+  },
+  "E-M10-CPU-503.json": {
+    "bytes": 952,
+    "sha256": "4f897f2db16aaccc5089df8abfe4866b82a013fc55085213594cf5fb17d7ec3f"
+  },
+  "E-M10-CPU-504.json": {
+    "bytes": 952,
+    "sha256": "a3f7b2b5759b731f01e1d5b64504f61666edfc64ef46fb79173c906f93105c7b"
+  },
+  "E-M10-CPU-505.json": {
+    "bytes": 952,
+    "sha256": "96c84507d7a633926faf53a99f293e810af242f4c02e45036291c2635f74768a"
+  },
+  "E-M10-CPU-506.json": {
+    "bytes": 952,
+    "sha256": "dec14286fcd5521ef4a1062220b151b0d06b432796c7ff4b1ffe747324c0bec5"
+  },
+  "E-M10-CPU-507.json": {
+    "bytes": 952,
+    "sha256": "f7376d30aef679bbd88ffe92f604d59200b197201b846e6b8503611099842e0a"
+  },
+  "E-M10-CPU-508.json": {
+    "bytes": 952,
+    "sha256": "de4b87cbfc2779ab7d5f25fd25aa16363d160ae6c19bccfadc25f14b65e994ad"
+  },
+  "E-M10-CPU-509.json": {
+    "bytes": 952,
+    "sha256": "3a4b78cea82067ec850ed1d904123f2ece647d6131561cffcc33ce791ab6e218"
+  },
+  "E-M10-CPU-510.json": {
+    "bytes": 952,
+    "sha256": "841984019e06c3f7602bb58e74a0710f5f092c9a2801ee3dcee55cd3b94a1028"
+  },
+  "E-M10-CPU-511.json": {
+    "bytes": 952,
+    "sha256": "4300b119e83d5f087caa61b6eed752914b3048d515e5f7fdbc40de917e406b5a"
+  },
+  "E-M10-CPU-512.json": {
+    "bytes": 952,
+    "sha256": "e53728f48557355d09c1ef741f4763c004c2b1b5999677b8f0a5193579f016c3"
+  },
+  "Q-M10-CPU-501.json": {
+    "bytes": 937,
+    "sha256": "e564a621295b7ad7887e4849b658e3692fcfdbd0119d1a70951e16553b21fc98"
+  },
+  "Q-M10-CPU-502.json": {
+    "bytes": 937,
+    "sha256": "148f9d1e0b03c0eb4e77d91585559fe71efcafedef2a732b74963193568a027b"
+  },
+  "Q-M10-CPU-503.json": {
+    "bytes": 937,
+    "sha256": "96af53150c1105c13bcf7f73f47c07408a6ce1b062935f84386f163aea6f81da"
+  },
+  "Q-M10-CPU-504.json": {
+    "bytes": 937,
+    "sha256": "e1d71800c97a27d7ddc8297b5f3c279b9278ffc5da11bfe5322b6dae978a5fc7"
+  },
+  "Q-M10-CPU-505.json": {
+    "bytes": 937,
+    "sha256": "defef16e51742cfc52d12851e2364895a477d8740f8174668db37e7e4598066e"
+  },
+  "Q-M10-CPU-506.json": {
+    "bytes": 937,
+    "sha256": "3e837893d606cb6d3c4323ce853f3ec9054a04da9654025461d32fcab10ecdb7"
+  },
+  "Q-M10-CPU-507.json": {
+    "bytes": 937,
+    "sha256": "f869052995e59c324796b2aa4cee4802c79aee786cd8bf7763129709d313b932"
+  },
+  "Q-M10-CPU-508.json": {
+    "bytes": 937,
+    "sha256": "31ad533d9a5e9c8dc6bdbc465073c550b2f837c5f134ce531d139373fad7120b"
+  },
+  "Q-M10-CPU-509.json": {
+    "bytes": 937,
+    "sha256": "9b41be715fce7da9725bd6e118cef277bc0591c9e6118b809b07d4ffaeaed7d9"
+  },
+  "Q-M10-CPU-510.json": {
+    "bytes": 937,
+    "sha256": "1ea5b80f002a4f365ade3184fde1c16f3e24e1ca9c95aabcfce9204befb59111"
+  },
+  "Q-M10-CPU-511.json": {
+    "bytes": 937,
+    "sha256": "5a034cdd467f9949a2bbaabb8ca4cb416281a216ffa9259060096eeb0971172c"
+  },
+  "Q-M10-CPU-512.json": {
+    "bytes": 937,
+    "sha256": "1f7fc545e4c215b972698b104b7948b3d5b02cef7a054ceb547b9846c043d342"
+  }
+}

@@ -1,0 +1,26 @@
+# 24 张补充实验独立任务卡（M10-CPU）
+
+- Q-M10-CPU-501 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-501`
+- Q-M10-CPU-502 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-502`
+- Q-M10-CPU-503 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-503`
+- Q-M10-CPU-504 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-504`
+- Q-M10-CPU-505 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-505`
+- Q-M10-CPU-506 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-506`
+- Q-M10-CPU-507 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-507`
+- Q-M10-CPU-508 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-508`
+- Q-M10-CPU-509 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-509`
+- Q-M10-CPU-510 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-510`
+- Q-M10-CPU-511 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-511`
+- Q-M10-CPU-512 · 4.830 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task Q-M10-CPU-512`
+- E-M10-CPU-501 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-501`
+- E-M10-CPU-502 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-502`
+- E-M10-CPU-503 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-503`
+- E-M10-CPU-504 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-504`
+- E-M10-CPU-505 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-505`
+- E-M10-CPU-506 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-506`
+- E-M10-CPU-507 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-507`
+- E-M10-CPU-508 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-508`
+- E-M10-CPU-509 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-509`
+- E-M10-CPU-510 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-510`
+- E-M10-CPU-511 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-511`
+- E-M10-CPU-512 · 0.012 小时（含 30%）· `/home/hma/miniconda3/bin/python3 -B -m src.py.experiments.formal_v1_suppl run-task --run /home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01 --task E-M10-CPU-512`

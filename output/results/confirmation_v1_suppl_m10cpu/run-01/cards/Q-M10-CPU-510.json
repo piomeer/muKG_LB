@@ -1,0 +1,40 @@
+{
+  "command": [
+    "/home/hma/miniconda3/bin/python3",
+    "-B",
+    "-m",
+    "src.py.experiments.formal_v1_suppl",
+    "run-task",
+    "--run",
+    "/home/hma/muKG_LB/output/results/confirmation_v1_suppl_m10cpu/run-01",
+    "--task",
+    "Q-M10-CPU-510"
+  ],
+  "config": {
+    "adv": 2.0,
+    "batch_size": 5000,
+    "dim": 250,
+    "entity_chunk": 2048,
+    "learning_rate": 0.0005,
+    "margin": 7.0,
+    "max_epochs": 1000,
+    "max_rejection_rounds": 64,
+    "min_delta": 0.0001,
+    "min_epochs": 100,
+    "negatives": 150,
+    "patience": 5,
+    "protocol": "confirmation-v1-suppl-m10cpu",
+    "query_chunk": 32,
+    "validation_every": 10
+  },
+  "estimate": {
+    "basis": "seed 550 complete training epoch ×1000 and full validation ×100",
+    "scheduled_seconds": 17386.846634966358,
+    "seconds": 13374.497411512582
+  },
+  "group": "M10-CPU",
+  "id": "Q-M10-CPU-510",
+  "kind": "Q",
+  "prior_phases": [],
+  "seed": 510
+}
