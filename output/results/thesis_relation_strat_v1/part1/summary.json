@@ -1,0 +1,259 @@
+{
+ "relation_counts": {
+  "1-1": 17,
+  "1-N": 26,
+  "N-1": 86,
+  "N-N": 108
+ },
+ "test_queries_per_category": {
+  "1-1": 192,
+  "1-N": 1293,
+  "N-1": 4508,
+  "N-N": 14473
+ },
+ "inputs": {
+  "jobs/E-A-501/attempt-01/test_metrics.json": "d2417c1f2e970e8c55de769ffbcdb9f666c7a5dacfff0de7311b3471cbd0e906",
+  "jobs/E-A-502/attempt-01/test_metrics.json": "1e934fba804d1f7c98137b0d26b8a9473f0077d0126f27fdb9451c7f0018ed82",
+  "jobs/E-A-503/attempt-01/test_metrics.json": "8826a8742391f6e848f48ce2ce25ce8cce234547aba24c20b6bb8dc2d53c4336",
+  "jobs/E-A-504/attempt-01/test_metrics.json": "c12b2b0921d2aeeaa4fe094f08bdb2658294fb870d44a30dbe12622677226cf6",
+  "jobs/E-A-505/attempt-01/test_metrics.json": "ec9539dff5bc992ad8e8660e118cb642f2c1d933a1f677a3cfd9e88211385b6d",
+  "jobs/E-A-506/attempt-01/test_metrics.json": "60c3dcd3984e8626c995f43ad11744e295a22cfc36ba43b6f27cd6ffceb78f63",
+  "jobs/E-A-507/attempt-01/test_metrics.json": "f7821c7e057627e1e64e97de296a3220c9cbbdbc27e71419d9de920a14d02b68",
+  "jobs/E-A-508/attempt-01/test_metrics.json": "e55c7c2233e98480b15459cb1843bc0de127c8368e1367836283779ecf844e9d",
+  "jobs/E-A-509/attempt-01/test_metrics.json": "fe056d8b47a5f9bdff398bb20e09348f1485e91b43bd0e972871f70b3c97b8af",
+  "jobs/E-A-510/attempt-01/test_metrics.json": "ba8552fe59623f8dec6cd7ba99a207fb680d9fee32af11eacc2393d41190c363",
+  "jobs/E-A-511/attempt-01/test_metrics.json": "8638b1bcfe4bcc449000c429fa72475ac4b8a478ef3326cd155a6f86b078245c",
+  "jobs/E-A-512/attempt-01/test_metrics.json": "3710ec74ef1ca548fcf976d83a5f6b4ff832ce1589cc8f67d03e6ca3fb5966f0",
+  "jobs/E-M00-501/attempt-01/test_metrics.json": "6caf36cfe4aaf5bf88ef9bfe37e7c02694e065d806c89ce19c151c96abf08fdc",
+  "jobs/E-M00-502/attempt-01/test_metrics.json": "229107b2069c4f74a0c2993bc658632172be26d560d396358008603399760fe4",
+  "jobs/E-M00-503/attempt-01/test_metrics.json": "227c93b022952ce27d78c789ff0adf54052bb8b58d91d0c85fe5b3b2551411d1",
+  "jobs/E-M00-504/attempt-01/test_metrics.json": "6e2e472971801f6157136bd6331b67750854a7f1f89b66d2fee5df57e701a1d5",
+  "jobs/E-M00-505/attempt-01/test_metrics.json": "be2bff55757cedd2fd0505faa5c9cf4dca12f5f4fed4c95f87d07be7ec921872",
+  "jobs/E-M00-506/attempt-01/test_metrics.json": "a9c57eab1117e0c212e5e5235751096b739fb2c22b10982a92059968a02618ac",
+  "jobs/E-M00-507/attempt-01/test_metrics.json": "4ef6f69a2fc3527fd37d575109ca916a4b90d5dd843bcff9bf2d36416a396856",
+  "jobs/E-M00-508/attempt-01/test_metrics.json": "051e738d9f53d3d687241c0ea8226fd4659c6788e72bf068e378c1f94f1e0562",
+  "jobs/E-M00-509/attempt-01/test_metrics.json": "3151302b85b45b0f4f2b44c0a5e65a8eb9b5182e32c46ae69ff63dd8ab7a0768",
+  "jobs/E-M00-510/attempt-01/test_metrics.json": "7e418f7606b355b5a6ccb326dd30591a4dc18f81c169f035773d2fb07e080426",
+  "jobs/E-M00-511/attempt-01/test_metrics.json": "88e8d810d32933c1a58921a0598c9e5227666b347fcf34640bef2c5f7ceef5ce",
+  "jobs/E-M00-512/attempt-01/test_metrics.json": "8ff35dde68af34bb9f51c057d3df758af55178b42d1282c9a28a2b5b17e4dc3d",
+  "jobs/E-M10-GPU-501/attempt-01/test_metrics.json": "ab3eb911e99d4e1c6ff56676762191f60a579c4e70343e83db201fa27e392497",
+  "jobs/E-M10-GPU-502/attempt-01/test_metrics.json": "f294d0f7068ed2f27b273b9acf45d30069a3a69519f27b9181e8a3ea403e00b0",
+  "jobs/E-M10-GPU-503/attempt-01/test_metrics.json": "0738147b3f3485bf6ab8841d9a97670d2c8ffc34d5634aeb3ef0772999776757",
+  "jobs/E-M10-GPU-504/attempt-01/test_metrics.json": "b1403f2f5fdd1626fa83540cc72fb9ebd8da5f5341ec5ba115132e48a663e220",
+  "jobs/E-M10-GPU-505/attempt-01/test_metrics.json": "f84ffe5907b47646260674cc424e1db657f0c3d19d203c60e1872f6f2940cde4",
+  "jobs/E-M10-GPU-506/attempt-01/test_metrics.json": "0a241d41730dc42d2e8f899a10d9dce9d314df11828d8de705c5f369d4edcfe2",
+  "jobs/E-M10-GPU-507/attempt-01/test_metrics.json": "eca9d5a99746b894755f3fbcfd78104d8e73845d7b718cb9fb4be598bbaa36a1",
+  "jobs/E-M10-GPU-508/attempt-01/test_metrics.json": "c85ec3b93bda522403b4231479eb7fc529e26f549eb6cab656fa55a1fa019302",
+  "jobs/E-M10-GPU-509/attempt-01/test_metrics.json": "9b5a9792ab6df898feb260d220f02b3d52c4fb80d24336abe47700453c65e6fc",
+  "jobs/E-M10-GPU-510/attempt-01/test_metrics.json": "ccfacdb28f91b4d7ae660300668e35c842bd75b86a95263b455b5ccaba1c41a7",
+  "jobs/E-M10-GPU-511/attempt-01/test_metrics.json": "c919dcb374f3ecc884fc3d13a501bb7308133fe38360ee143f3e37fa482135af",
+  "jobs/E-M10-GPU-512/attempt-01/test_metrics.json": "c797ae41e59a8e5849340aeab56aafcbd0435909ab196b54b464ce35f6c9f80e"
+ },
+ "test_mrr": {
+  "A": {
+   "1-1": {
+    "head": 0.48097634165171255,
+    "tail": 0.47678942412593345
+   },
+   "1-N": {
+    "head": 0.44814955492012704,
+    "tail": 0.07115573731494215
+   },
+   "N-1": {
+    "head": 0.08403581153644096,
+    "tail": 0.7164158575467661
+   },
+   "N-N": {
+    "head": 0.24740786201282397,
+    "tail": 0.34768203325820096
+   }
+  },
+  "M00": {
+   "1-1": {
+    "head": 0.4800865202380353,
+    "tail": 0.47181534802352026
+   },
+   "1-N": {
+    "head": 0.39716353192943643,
+    "tail": 0.06846194749371597
+   },
+   "N-1": {
+    "head": 0.08217234562321821,
+    "tail": 0.6590764682304452
+   },
+   "N-N": {
+    "head": 0.23459519092768008,
+    "tail": 0.30924319430648345
+   }
+  },
+  "M10-GPU": {
+   "1-1": {
+    "head": 0.4827048327739087,
+    "tail": 0.47548600502349564
+   },
+   "1-N": {
+    "head": 0.4462214285781701,
+    "tail": 0.0720890153253015
+   },
+   "N-1": {
+    "head": 0.08410097611330647,
+    "tail": 0.715602391788504
+   },
+   "N-N": {
+    "head": 0.24770993025089214,
+    "tail": 0.3465564779766482
+   }
+  }
+ },
+ "test_mrr_ratio": {
+  "M00/A": {
+   "1-1": {
+    "head": {
+     "ratio": 0.9981285436273408,
+     "ci95": [
+      0.9923998942455788,
+      1.003890261758837
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 0.9895731127778533,
+     "ci95": [
+      0.9831730499947158,
+      0.996014837406409
+     ],
+     "n": 12
+    }
+   },
+   "1-N": {
+    "head": {
+     "ratio": 0.8861975632870477,
+     "ci95": [
+      0.876120211702649,
+      0.8963908270643158
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 0.9614040435859244,
+     "ci95": [
+      0.9143069903727008,
+      1.0109271226796512
+     ],
+     "n": 12
+    }
+   },
+   "N-1": {
+    "head": {
+     "ratio": 0.9780384706644663,
+     "ci95": [
+      0.9503521442290419,
+      1.0065313746155449
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 0.9199603387710827,
+     "ci95": [
+      0.9166085574683341,
+      0.9233243766012332
+     ],
+     "n": 12
+    }
+   },
+   "N-N": {
+    "head": {
+     "ratio": 0.9482149327916335,
+     "ci95": [
+      0.9408002105777803,
+      0.9556880926045546
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 0.8894315119592825,
+     "ci95": [
+      0.8843344597812743,
+      0.8945579420956162
+     ],
+     "n": 12
+    }
+   }
+  },
+  "M10-GPU/A": {
+   "1-1": {
+    "head": {
+     "ratio": 1.0035736426531934,
+     "ci95": [
+      0.9977934588964288,
+      1.0093873108189448
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 0.9972667440888239,
+     "ci95": [
+      0.994254311488502,
+      1.0002883038813206
+     ],
+     "n": 12
+    }
+   },
+   "1-N": {
+    "head": {
+     "ratio": 0.9957069580867843,
+     "ci95": [
+      0.9895005706684096,
+      1.0019522734713764
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 1.013647302689753,
+     "ci95": [
+      0.9782685268593592,
+      1.0503055409017852
+     ],
+     "n": 12
+    }
+   },
+   "N-1": {
+    "head": {
+     "ratio": 1.0011931684206157,
+     "ci95": [
+      0.9783009037911523,
+      1.0246211125918585
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 0.9988633099753231,
+     "ci95": [
+      0.9947594387056908,
+      1.0029841117295957
+     ],
+     "n": 12
+    }
+   },
+   "N-N": {
+    "head": {
+     "ratio": 1.0012378828368798,
+     "ci95": [
+      0.995456727189781,
+      1.0070526127817887
+     ],
+     "n": 12
+    },
+    "tail": {
+     "ratio": 0.9967677304898228,
+     "ci95": [
+      0.9926151618929537,
+      1.0009376712029094
+     ],
+     "n": 12
+    }
+   }
+  }
+ },
+ "weights": {}
+}
