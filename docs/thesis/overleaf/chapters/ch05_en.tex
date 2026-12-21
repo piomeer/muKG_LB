@@ -67,6 +67,8 @@ Third, the audit explains why deduplication adds +21.98\% runtime without measur
 
 We note an important methodological boundary: these three anchors represent static snapshots drawn from separate training trajectories rather than a longitudinal trace of one run, and single-direction training simultaneously changes candidate composition and gradient correlation alongside softmax normalization. Fully isolating shared-softmax causality requires a dedicated training intervention with separate head/tail softmax losses; thus, we treat these findings as strong local mechanistic clues rather than standalone causal proof.
 
+These observations also admit the following interpretation. In the evaluation described in Section~\ref{sec:kg_lp}, head prediction $(?, r, t)$ and tail prediction $(h, r, ?)$ are treated as separate queries, and each ranks the candidate entities of a single query. Lacroix et al.\ train with a multiclass log-loss normalized over all entities for each query $(h, r, ?)$, normalizing the head-side and tail-side terms separately~\cite{Lacroix2018}. From this viewpoint, a single-direction row approximates the ranking of one query over $K$ sampled candidates, whereas a mixed row places candidates of two different queries in one softmax normalization. Because our loss is a sigmoid-based weighted loss rather than a multiclass log-loss, this correspondence remains an analogy; a training intervention with separately normalized head and tail losses (future work in Chapter~\ref{ch:conclusion}) would directly test it.
+
 \section{Comparison with Related Work and GPU System Design Principles}
 \label{sec:ch5_related}
 
