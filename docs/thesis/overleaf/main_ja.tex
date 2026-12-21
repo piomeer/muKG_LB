@@ -104,7 +104,7 @@
 \pagenumbering{roman}
 
 \begin{thesisabstract}{概要}
-知識グラフ埋め込み（KGE）は，不完全な知識グラフ（KG）のリンク予測を支える中核技術である．多数の負例を用いる自己敵対的負例サンプリングによる KGE 学習では，負例候補の生成，訓練データ内の正例との衝突除外および再試行の計算負荷が大きい．$\mu$KG の既存の CPU 負例生成アルゴリズム（従来手法）では，FB15k-237 上の TransE 学習において負例生成が 1 ステップの処理時間の約 89\% を占め，学習の主要なボトルネックとなっている．
+知識グラフ埋め込み（KGE）は，不完全な知識グラフ（KG）のリンク予測を支える中核技術である．多数の負例を用いる自己敵対的負例サンプリングによる KGE 学習では，負例候補の生成，訓練データ内の正例との衝突除外および再試行の計算負荷が大きい．$\mu$KG の既存の CPU 負例生成アルゴリズム（従来手法）では，FB15k-237 上の TransE 学習において負例生成が 1 ステップの処理時間の約 89.02\% を占め，学習の主要なボトルネックとなっている．
 
 このボトルネックの解消には負例サンプリングの GPU 並列化が有効であるが，逐次的な再試行を含む従来手法の手順はそのままでは GPU 上での一括並列実行に適さず，手順の再設計によりサンプリング規則が変化しうる．そこで本論文では，まず頭・尾の負例を同数混在させる提案手法①を CPU と GPU の双方に実装して比較し，さらに要因分析実験を行った．その結果，精度低下の主因は GPU 計算ではなく，同一正例内での頭・尾負例の混在にあることを明らかにした．この分析に基づき，各正例について頭側または尾側の一方のみを置換する性質を保ちつつ，候補生成・衝突除外・再試行を GPU 上で一括並列実行する提案手法②を設計・実装した．
 
@@ -112,7 +112,7 @@ FB15k-237 上で評価を行った結果，提案手法②（GPU 版）は従来
 \end{thesisabstract}
 
 \begin{thesisabstract}{Abstract}
-Knowledge Graph Embedding (KGE) is a core technology for link prediction on incomplete Knowledge Graphs (KGs). In KGE training with self-adversarial negative sampling, which uses many negative examples, candidate generation, collision filtering against positive examples in the training data, and retries impose a heavy computational load. In the existing CPU negative-sampling algorithm of $\mu$KG (the conventional method), negative-example generation accounts for about 89\% of the per-step time in TransE training on FB15k-237, making it the dominant training bottleneck.
+Knowledge Graph Embedding (KGE) is a core technology for link prediction on incomplete Knowledge Graphs (KGs). In KGE training with self-adversarial negative sampling, which uses many negative examples, candidate generation, collision filtering against positive examples in the training data, and retries impose a heavy computational load. In the existing CPU negative-sampling algorithm of $\mu$KG (the conventional method), negative-example generation accounts for about 89.02\% of the per-step time in TransE training on FB15k-237, making it the dominant training bottleneck.
 
 GPU parallelization of negative sampling is an effective way to remove this bottleneck, but the conventional procedure, which includes sequential retries, is not suited to bulk parallel execution on a GPU as-is, and redesigning the procedure may change the sampling rules. In this thesis, we first implemented Proposed Method~1, which mixes equal numbers of head and tail negative examples, on both CPU and GPU and compared the two, and then conducted an ablation study. The results showed that the main cause of the accuracy drop is not GPU computation but the mixing of head and tail negative examples within the same positive example. Based on this analysis, we designed and implemented Proposed Method~2, which preserves the property of replacing only the head or only the tail of each positive example while executing candidate generation, collision filtering, and retries in bulk on the GPU.
 
