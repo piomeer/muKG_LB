@@ -1,0 +1,18 @@
+{
+  "recomputed_tasks.json": {
+    "bytes": 1647130,
+    "sha256": "9e67b7ec8018364b574df4219550e26a559525a846a34f41aa511bd615d0f9f0"
+  },
+  "report.md": {
+    "bytes": 4844,
+    "sha256": "bd5ae0726e5921e73c5f02d208260fb0dd88023e7f3bdee29fbe0929852e5d0b"
+  },
+  "summary.json": {
+    "bytes": 716384,
+    "sha256": "73e5543e76b969aafeff3f7860bfb6ecbc527ad3b1b5da68158f28c50bc4290e"
+  },
+  "validation-curves.png": {
+    "bytes": 139107,
+    "sha256": "ae2c3a276c475fd334bc404e750f200acf8b522995f3e3bec2bc091fd89080ae"
+  }
+}

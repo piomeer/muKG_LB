@@ -1,0 +1,62 @@
+{
+  "Q-M10-CPU-501": {
+    "artifacts_sha256": "1054b55b699606530ab72412483ee949e3901581f94af51176772110ba670525",
+    "best_epoch": 420,
+    "best_validation_mrr": 0.290442381970922,
+    "epochs_completed": 1000,
+    "finished_unix": 1797787867.8095522,
+    "path": "jobs/Q-M10-CPU-501/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "ac6894acf169b011de85458fa96224961bb7b93750c21421df75bb308d0ec4d0",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "64bbfffc2ecbcc7f4b2773c150c5a0bbb11ed100adf663d61f245c060e689093"
+    },
+    "started_unix": 1797774357.7029126,
+    "status": "complete",
+    "task": "Q-M10-CPU-501",
+    "training_seconds": 10509.809762912004,
+    "validation_seconds": 2769.8618603385985,
+    "wall_seconds": 13510.106636893004
+  },
+  "Q-M10-CPU-502": {
+    "artifacts_sha256": "0ed2843674f50565d9018c0363379622965b8785bcf8bf9b1c87daf98492fefe",
+    "best_epoch": 740,
+    "best_validation_mrr": 0.29031115521646567,
+    "epochs_completed": 1000,
+    "finished_unix": 1797801443.547502,
+    "path": "jobs/Q-M10-CPU-502/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "46e167af137f780eaa58f5d559f71ba3b27e6d9270bb1287154cc9a7e6d6d60c",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "35159a256f8b2eb6fb8ca460299e247280bf39f817ae57f63fde2368859cda2a"
+    },
+    "started_unix": 1797787872.6590478,
+    "status": "complete",
+    "task": "Q-M10-CPU-502",
+    "training_seconds": 10569.93124535199,
+    "validation_seconds": 2772.217896040529,
+    "wall_seconds": 13570.888451702893
+  },
+  "Q-M10-CPU-503": {
+    "artifacts_sha256": "f88b3cabc32eca32e2c655dcef6617e90b71676bd863fefa48e4b2d01c6ff4c4",
+    "best_epoch": 280,
+    "best_validation_mrr": 0.29086819876205955,
+    "epochs_completed": 1000,
+    "finished_unix": 1797814995.3345668,
+    "path": "jobs/Q-M10-CPU-503/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "741d42e2fb83f357137250e27ec2fc6543ac8cdacfe237e588ba9ba512b1e0d7",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "390f33b1a3e257b6a6f5d5348ce17c60ef859d1c99977b2f50b94c3a6146bd15"
+    },
+    "started_unix": 1797801447.6313584,
+    "status": "complete",
+    "task": "Q-M10-CPU-503",
+    "training_seconds": 10554.861036246002,
+    "validation_seconds": 2765.5521600116044,
+    "wall_seconds": 13547.703205661848
+  }
+}
