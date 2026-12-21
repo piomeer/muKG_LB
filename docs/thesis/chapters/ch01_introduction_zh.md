@@ -1,3 +1,5 @@
+> ⚠️ **已废弃（2026-12-21）**：本文件是第 1 章 v9 之前的旧中文稿，仍含 C1、M10/M11、RQ1 与贡献列表等已撤销的结构和代号，不再维护。第 1 章中文以 [`../thesis_abstract_and_ch01_zh.md`](../thesis_abstract_and_ch01_zh.md) 为准，正本为 `overleaf/chapters/ch01_ja.tex`。
+
 # 第 1 章 序论（中文对照正文草稿）
 
 > **草稿状态**：v2（2026-12-03 — 与润色版 ../thesis_abstract_and_ch01_zh.md 同步）
