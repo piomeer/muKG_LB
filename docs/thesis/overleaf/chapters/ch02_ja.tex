@@ -236,7 +236,7 @@ Kochsiek と Gemulla~\cite{Kochsiek2022} は，これらを含む KGE の並列�
 \subsection{従来手法の計算ボトルネックと問題点}
 \label{subsec:conventional_bottleneck}
 
-従来手法における負例サンプリングの計算負荷を定量的に把握するため，第 3 章および第 4 章と同一の標準実験条件の下で処理段階別の実行時間を計測した．表~\ref{tab:exp_setup} に本研究全体で共通する標準実験条件と実行環境を示す．元の $\mu$KG の学習ループでは PyTorch の \texttt{DataLoader} によるマルチプロセスでのプリフェッチ（先読み）を用いて負例生成と GPU 計算を重ねる構成も利用できる一方，標準設定ファイル（\texttt{transe\_fb15k237\_args.json}）では \texttt{batch\_threads\_num = 0}（同期実行）が指定されている．本研究では，サンプリングアルゴリズム自体の計算負荷をプリフェッチやプロセス間通信の影響から切り離すため，アルゴリズム~\ref{alg:conventional} と同一手順（訓練正例集合 $\mathcal{T}_{\mathrm{train}}$ を初期化時に 1 度のみ構築）を学習ループ内で同期実行する参照実装を従来手法として計測対象とした．なお，表~\ref{tab:exp_setup} の PyTorch の CPU スレッド数 10 は PyTorch のテンソル演算に適用される設定であり，アルゴリズム~\ref{alg:conventional} の純 Python 逐次ループ自体は Python の GIL の制約により単一スレッドで実行される．
+従来手法における負例サンプリングの計算負荷を定量的に把握するため，第 3 章および第 4 章と同一の標準実験条件の下で処理段階別の実行時間を計測した．表~\ref{tab:exp_setup} に本研究全体で共通する標準実験条件と実行環境を示す．元の $\mu$KG の学習ループでは PyTorch の \texttt{DataLoader} によるマルチプロセスでのプリフェッチ（先読み）を用いて負例生成と GPU 計算を重ねることができ，公開されている設定ファイル（\texttt{transe\_fb15k237\_args.json}）ではワーカー数 10（\texttt{batch\_threads\_num = 10}）が指定されている．これに対し本研究では，サンプリングアルゴリズム自体の計算負荷をプリフェッチやプロセス間通信の影響から切り離すため，ワーカーを用いず（ワーカー数 0），アルゴリズム~\ref{alg:conventional} と同一手順（訓練正例集合 $\mathcal{T}_{\mathrm{train}}$ を初期化時に 1 度のみ構築）を学習ループ内で同期実行する参照実装を従来手法として計測対象とした．元の設定に相当する 10 ワーカー構成の計測結果は，本項の後半で表~\ref{tab:dataloader_scaling} に示す．なお，表~\ref{tab:exp_setup} の PyTorch の CPU スレッド数 10 は PyTorch のテンソル演算に適用される設定であり，アルゴリズム~\ref{alg:conventional} の純 Python 逐次ループ自体は Python の GIL の制約により単一スレッドで実行される．
 
 \begin{table}[tb]
   \centering
