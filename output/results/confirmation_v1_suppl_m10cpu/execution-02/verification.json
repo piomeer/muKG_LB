@@ -1,0 +1,8 @@
+{
+  "status": "verified",
+  "tasks": 24,
+  "paired_seeds": 12,
+  "verdict": "supported_no_material_effect",
+  "analysis_sha256": "f387f6c1679e8dccb70988b4e414329d795ede05e9c55b3eb2644bab9f0e8bf2",
+  "archive_sha256": "6cb81ea49a73c65eea90c6af9c0f4ccdb9b99f683a7f323ea500d3aa8211bfdc"
+}

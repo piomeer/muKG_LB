@@ -1,4 +1,196 @@
 {
+  "E-M10-CPU-501": {
+    "artifacts_sha256": "47f1bd55b0b8e5e5a386330d0fa2ec9c9d5cc4a00146cab5697a2412014602ab",
+    "finished_unix": 1797959933.7833366,
+    "path": "jobs/E-M10-CPU-501/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "3545ba0b5fe8a847a7210d989b58b51defa974f9741b9827c61b72e51c602156",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "4f4c54e4516822fae6f14a7bb59206f3187433b7ae78b740bbbc1e699be91410"
+    },
+    "started_unix": 1797959895.4476364,
+    "status": "complete",
+    "task": "E-M10-CPU-501",
+    "test_seconds": 37.90866117738187,
+    "wall_seconds": 38.33569704182446
+  },
+  "E-M10-CPU-502": {
+    "artifacts_sha256": "37728750349021f296cedbca54e73a59d2ef9c470ea2c4cd0c86012bbb3873c4",
+    "finished_unix": 1797959973.896355,
+    "path": "jobs/E-M10-CPU-502/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "7f804c9229df6a905e5cf965758abdd02b99efdb6be4e2342fd1849e6b880db4",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "4ef5ec7ca3b13d0d3b5990b0bf4b5bd6e28557ab44e0bac739ff1505f0e5d546"
+    },
+    "started_unix": 1797959935.5635858,
+    "status": "complete",
+    "task": "E-M10-CPU-502",
+    "test_seconds": 37.92988943308592,
+    "wall_seconds": 38.33276540413499
+  },
+  "E-M10-CPU-503": {
+    "artifacts_sha256": "30484e8c33699dc9d64dc1a6ae2bf474b19026c64aeb20ae9d0d095ed3a93cc7",
+    "finished_unix": 1797960013.136436,
+    "path": "jobs/E-M10-CPU-503/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "522356a0113f9fd89fb49f3f417a82017501220969e02ad3d7275a9c34336516",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "03d05f63c9c4a65dbe89d3d2a0e39ecb704a3ed56afbbae09a36aafec7ecb3f3"
+    },
+    "started_unix": 1797959975.694823,
+    "status": "complete",
+    "task": "E-M10-CPU-503",
+    "test_seconds": 37.01744000427425,
+    "wall_seconds": 37.441609570756555
+  },
+  "E-M10-CPU-504": {
+    "artifacts_sha256": "bb1e74b87f3e19e1b82dee4caae816c4a0dea226c975f84fdb6b35a58da579da",
+    "finished_unix": 1797960054.0933301,
+    "path": "jobs/E-M10-CPU-504/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "52d302f9a8ddc064f3f86b2fe6fb8b7c2e351631c6bf1435e3ad68c7c3cd66bb",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "f95e718af5eb743cef9369a2be7ecb7d965aff4b6520de94896e36751ca2fc09"
+    },
+    "started_unix": 1797960015.8560193,
+    "status": "complete",
+    "task": "E-M10-CPU-504",
+    "test_seconds": 37.79067077487707,
+    "wall_seconds": 38.23730805143714
+  },
+  "E-M10-CPU-505": {
+    "artifacts_sha256": "83eabbb00c8ac548221a51d1c5091621fb0a5896ea86b21abd49ff09f96dfbee",
+    "finished_unix": 1797960093.7647657,
+    "path": "jobs/E-M10-CPU-505/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "a70b3218b376ef947af609024024548544112e234a515ac4328599ea63f27640",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "6bf349d3da5203fee223af8cf98d9e6af0021c03397b629d0d548c8d5a17eaaf"
+    },
+    "started_unix": 1797960055.9878004,
+    "status": "complete",
+    "task": "E-M10-CPU-505",
+    "test_seconds": 37.3449826259166,
+    "wall_seconds": 37.77696197479963
+  },
+  "E-M10-CPU-506": {
+    "artifacts_sha256": "4f87e3d47f4f3d931e746a1c777a3b751e6b822736c3e203ae230ccae80ed8bf",
+    "finished_unix": 1797960133.8364584,
+    "path": "jobs/E-M10-CPU-506/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "28e4795e7e1e0b3f1bd4850d70599bf9e963902253576a210447613feb1c6f83",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "88d47b317e3ee5753a25270445c2791657f4c56927b527f57216db3866dcdb0d"
+    },
+    "started_unix": 1797960096.114825,
+    "status": "complete",
+    "task": "E-M10-CPU-506",
+    "test_seconds": 37.318577732890844,
+    "wall_seconds": 37.721630450338125
+  },
+  "E-M10-CPU-507": {
+    "artifacts_sha256": "5b320441a0dc50aeb390e5a36eb963cbd28960dc998606c28106e91da12918d5",
+    "finished_unix": 1797960174.5550175,
+    "path": "jobs/E-M10-CPU-507/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "165b67971da0a0c108bea9da92f76e5b0b65f1fdb7b0d4fd6d51b50e6664b6a2",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "9db1211f62eedb062d6f9667ba21845a572e8be71d0b20595fcd68345829579b"
+    },
+    "started_unix": 1797960136.2596016,
+    "status": "complete",
+    "task": "E-M10-CPU-507",
+    "test_seconds": 37.867590837180614,
+    "wall_seconds": 38.29541209898889
+  },
+  "E-M10-CPU-508": {
+    "artifacts_sha256": "ec50736150f8b8b55f66a4b9f2f47a2824b8741fc5cf10e4f97debb3ee28db94",
+    "finished_unix": 1797960214.7756493,
+    "path": "jobs/E-M10-CPU-508/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "d307070b1d32007f1b90b72b5759546d27c5a88831dc9de7e2e9877b9153f381",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "f6abb1f73952871c0d2ec428a1a3e04b9d6b08b71bac0653adfafb2c75b16c19"
+    },
+    "started_unix": 1797960176.3596416,
+    "status": "complete",
+    "task": "E-M10-CPU-508",
+    "test_seconds": 38.01168852299452,
+    "wall_seconds": 38.416004095226526
+  },
+  "E-M10-CPU-509": {
+    "artifacts_sha256": "e0688c25b10fe7a343a0e509de2e3f7b279ee6a580c724ceb62cf9061ff2d3fc",
+    "finished_unix": 1797960255.5351577,
+    "path": "jobs/E-M10-CPU-509/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "ca383937809037feba69455644594d6836c2e8aeda19fb57ed930b6973624e5c",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "0de334c6b1fd3e2b91c321fae13245ff71fb4adbdb750089bdf613d4b2d7c931"
+    },
+    "started_unix": 1797960217.503845,
+    "status": "complete",
+    "task": "E-M10-CPU-509",
+    "test_seconds": 37.59500548057258,
+    "wall_seconds": 38.03130780532956
+  },
+  "E-M10-CPU-510": {
+    "artifacts_sha256": "9545fd85296c2024825ae3e93520ddc18f19ef0d6eece29534623fd6ab8eab16",
+    "finished_unix": 1797960296.0266364,
+    "path": "jobs/E-M10-CPU-510/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "361a2455693971a69c72bbfd2405121003ce914d8437e1644d3fe635d46c141b",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "d8a4e034f394d39bcc5c1d06d88f586a471bac65bb208d19bc39d9bb7f7df5d6"
+    },
+    "started_unix": 1797960257.6722338,
+    "status": "complete",
+    "task": "E-M10-CPU-510",
+    "test_seconds": 37.917641235515475,
+    "wall_seconds": 38.354399245232344
+  },
+  "E-M10-CPU-511": {
+    "artifacts_sha256": "3a4d560f1aca0574966cf49ba0f602e96fd337288bbe8e624a52893fc7ebd2e2",
+    "finished_unix": 1797960337.1450899,
+    "path": "jobs/E-M10-CPU-511/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "6c9ba3789c248bc639dd10b6e7d07a6dbb60cb2921cb1cd5782f2bf5423e1892",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "f3587bd1e5905727a19d99f8ceb12a41b7bd12c0be60b91026c17a524339cb14"
+    },
+    "started_unix": 1797960298.823636,
+    "status": "complete",
+    "task": "E-M10-CPU-511",
+    "test_seconds": 37.932480009272695,
+    "wall_seconds": 38.32145034894347
+  },
+  "E-M10-CPU-512": {
+    "artifacts_sha256": "2bc82d6ca84255c8ab4038ba27e8fd5aa5464299b085a77e918ca79b6bbab686",
+    "finished_unix": 1797960376.626797,
+    "path": "jobs/E-M10-CPU-512/attempt-01",
+    "peak_reserved_bytes": 171966464,
+    "sidecars": {
+      "request.json": "cf51a9dcbe4189c23eaf0ee5f3af29b42ed18552772a15493823bb54a7bdf8c4",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "f64e1ae9b156f9f4159c524128285a91717615007b7986333e823283a7a7b480"
+    },
+    "started_unix": 1797960339.012913,
+    "status": "complete",
+    "task": "E-M10-CPU-512",
+    "test_seconds": 37.18810454569757,
+    "wall_seconds": 37.61387982591987
+  },
   "Q-M10-CPU-501": {
     "artifacts_sha256": "1054b55b699606530ab72412483ee949e3901581f94af51176772110ba670525",
     "best_epoch": 420,
@@ -58,5 +250,185 @@
     "training_seconds": 10554.861036246002,
     "validation_seconds": 2765.5521600116044,
     "wall_seconds": 13547.703205661848
+  },
+  "Q-M10-CPU-504": {
+    "artifacts_sha256": "c021e4b48fc1ef7edacbe4c14d1c9fd8873ddf6055e2e1dfd92fb3cf147cc839",
+    "best_epoch": 940,
+    "best_validation_mrr": 0.29076916704051803,
+    "epochs_completed": 1000,
+    "finished_unix": 1797828650.54579,
+    "path": "jobs/Q-M10-CPU-504/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "af4124e9c130b140141ed0394fb36e8eefb7d559ba2ae1a1411635399cc7855c",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "03e7daf90561075eeda7101ba3b635fc5b83b0d3e7383f13e7162affb70b0a88"
+    },
+    "started_unix": 1797815103.0870957,
+    "status": "complete",
+    "task": "Q-M10-CPU-504",
+    "training_seconds": 10531.349059837994,
+    "validation_seconds": 2786.280827116221,
+    "wall_seconds": 13547.45869143866
+  },
+  "Q-M10-CPU-505": {
+    "artifacts_sha256": "5644837d5bc6362db333de742dfd12481a001d62c2a93110bf29ffd49d431530",
+    "best_epoch": 450,
+    "best_validation_mrr": 0.2914600068782212,
+    "epochs_completed": 1000,
+    "finished_unix": 1797850452.9054027,
+    "path": "jobs/Q-M10-CPU-505/attempt-03",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "02c74c4f9dd90fe83a824949d9f4ea352e5b97203ee95a584be775b712cc1404",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "3e2f826b0930e38a4167efac9014f7bc9e38b2edb9f8a8813a325e56c1a7f18c"
+    },
+    "started_unix": 1797836839.940437,
+    "status": "complete",
+    "task": "Q-M10-CPU-505",
+    "training_seconds": 10610.575715173996,
+    "validation_seconds": 2774.291840918362,
+    "wall_seconds": 13612.96496253647
+  },
+  "Q-M10-CPU-506": {
+    "artifacts_sha256": "d2655b9509bf391c5252c39eae1f00ea2f859ac0bc2482ab3a6b157f284a975d",
+    "best_epoch": 410,
+    "best_validation_mrr": 0.2894877390230155,
+    "epochs_completed": 1000,
+    "finished_unix": 1797863986.9428773,
+    "path": "jobs/Q-M10-CPU-506/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "10cbb366208cf0c5a9b2c6fffe03d460adc58ed8e9d64fa0430b66cc803bbdc7",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "57792d1a1b3ed031000783bb9b646bb45ace2966ce3db285ab7838f82e51f2e0"
+    },
+    "started_unix": 1797850457.4615636,
+    "status": "complete",
+    "task": "Q-M10-CPU-506",
+    "training_seconds": 10529.565280106011,
+    "validation_seconds": 2771.802787810564,
+    "wall_seconds": 13529.481310818344
+  },
+  "Q-M10-CPU-507": {
+    "artifacts_sha256": "60172e44553201f83232cd5d5ad24def4b8b052071df5ac48e1317d58c622bfd",
+    "best_epoch": 910,
+    "best_validation_mrr": 0.2900344470381456,
+    "epochs_completed": 1000,
+    "finished_unix": 1797877570.9052742,
+    "path": "jobs/Q-M10-CPU-507/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "c5319ba30d1baa041fa8b00b113fe832f4b054ae55610e70a9b23c5a461e26a0",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "4e059e612b2c3b782c78a2d64367b584a8e8d8e9a06c41c565564fc6a4c346d2"
+    },
+    "started_unix": 1797863991.537484,
+    "status": "complete",
+    "task": "Q-M10-CPU-507",
+    "training_seconds": 10566.271314372014,
+    "validation_seconds": 2786.1730852760375,
+    "wall_seconds": 13579.367787227035
+  },
+  "Q-M10-CPU-508": {
+    "artifacts_sha256": "189223ac1217872f235f0a5899a1572b64917f0ad2dd20651552926454f5b07c",
+    "best_epoch": 970,
+    "best_validation_mrr": 0.29144537890394884,
+    "epochs_completed": 1000,
+    "finished_unix": 1797891124.117717,
+    "path": "jobs/Q-M10-CPU-508/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "cb9814e109241e87ceff53a716b941754fcef24a776cc985c785dc8bc0f11af5",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "0f9163faa1ae14a2dbc28712e42b39e18f4a73c351a5a5367e6bc0416119dc79"
+    },
+    "started_unix": 1797877575.4975865,
+    "status": "complete",
+    "task": "Q-M10-CPU-508",
+    "training_seconds": 10549.30063582602,
+    "validation_seconds": 2771.7170911207795,
+    "wall_seconds": 13548.62012720853
+  },
+  "Q-M10-CPU-509": {
+    "artifacts_sha256": "b33065e95440d01f46f53d0930bbdd70ff6236efb74ca7394b168e8903fac566",
+    "best_epoch": 780,
+    "best_validation_mrr": 0.2902454453746715,
+    "epochs_completed": 1000,
+    "finished_unix": 1797904641.6816347,
+    "path": "jobs/Q-M10-CPU-509/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "fcc03c40cd70cd1cb1dbf7350316d4c32248f5db0892efabed71d4a5b9a570ca",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "d5f0c91aca855f3d00e7f7d413a874447d667fc9a0e5f07eb10ff10b99885465"
+    },
+    "started_unix": 1797891128.5177197,
+    "status": "complete",
+    "task": "Q-M10-CPU-509",
+    "training_seconds": 10563.550400290993,
+    "validation_seconds": 2721.0605423823,
+    "wall_seconds": 13513.163911331445
+  },
+  "Q-M10-CPU-510": {
+    "artifacts_sha256": "3949017a31c4caf21a940f5d6ce2f1d22e1814cc4964f5f27dc5e9f5cb80e21c",
+    "best_epoch": 320,
+    "best_validation_mrr": 0.2906095368560049,
+    "epochs_completed": 1000,
+    "finished_unix": 1797932611.509032,
+    "path": "jobs/Q-M10-CPU-510/attempt-02",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "d88aa6ed08bc31d0a08da0b44639acbcdb476a2a8779c58f06a5536e877c99ab",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "8f485acbadd19a2e6622eb17b6117a9c5cacdcb2838dbc10dec161da70e60806"
+    },
+    "started_unix": 1797919046.6039097,
+    "status": "complete",
+    "task": "Q-M10-CPU-510",
+    "training_seconds": 10570.000196074,
+    "validation_seconds": 2766.1953589208424,
+    "wall_seconds": 13564.905119320378
+  },
+  "Q-M10-CPU-511": {
+    "artifacts_sha256": "87d12992e54b44469bc072b27f038b4f17e5d9acf3af6c3d5ca35863a70ee525",
+    "best_epoch": 280,
+    "best_validation_mrr": 0.29097539356731267,
+    "epochs_completed": 1000,
+    "finished_unix": 1797946325.2703516,
+    "path": "jobs/Q-M10-CPU-511/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "a4b4b9b28f91c5aff9fced1745e950e1e6b68a96dbdcc68330e3a93362a4d8e3",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "c689689322592beea4ef85716c7e360cfea0b5aca648c92f97f851fc530eb1fe"
+    },
+    "started_unix": 1797932616.0363948,
+    "status": "complete",
+    "task": "Q-M10-CPU-511",
+    "training_seconds": 10613.302884795983,
+    "validation_seconds": 2867.224057080224,
+    "wall_seconds": 13709.233953772113
+  },
+  "Q-M10-CPU-512": {
+    "artifacts_sha256": "56cfda1dbb4d906f8ce34433f6d19c77e2ab352e981398a788f1b94aa72d0c69",
+    "best_epoch": 400,
+    "best_validation_mrr": 0.2896168758155118,
+    "epochs_completed": 1000,
+    "finished_unix": 1797959866.1025195,
+    "path": "jobs/Q-M10-CPU-512/attempt-01",
+    "peak_reserved_bytes": 3061841920,
+    "sidecars": {
+      "request.json": "36059e93d22611f8de9b93f978aa60d344e558f09f7421ba3f3c7a4442e35e25",
+      "stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout.log": "50712d9a33fca42714f01cc948726cb95c7c2f743888c9246f2bafa54e7dc09e"
+    },
+    "started_unix": 1797946330.0146348,
+    "status": "complete",
+    "task": "Q-M10-CPU-512",
+    "training_seconds": 10580.336363699007,
+    "validation_seconds": 2727.4354294985533,
+    "wall_seconds": 13536.087881775573
   }
 }

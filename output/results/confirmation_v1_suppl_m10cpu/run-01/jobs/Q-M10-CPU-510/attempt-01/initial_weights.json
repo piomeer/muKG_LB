@@ -1,0 +1,6 @@
+{
+  "embedding_range": "23b338f2eec3be9bdabf239d60ac411c7b6e8a8dda3b70b8f0be54b2976e49f7",
+  "ent_embeddings.weight": "4d60b1be87af6dbfd978d17bd3b17df7d5949b43e5ba1ff52ae74599c3d24171",
+  "margin": "ee0a6628f97214b7ef5d15c54388ea478862369e517aa4ef4593aea18c3ff618",
+  "rel_embeddings.weight": "b89912674bf45bf4e5a7c6f0146e76ce65a30fa2bcfd279b548a9b484afc6111"
+}

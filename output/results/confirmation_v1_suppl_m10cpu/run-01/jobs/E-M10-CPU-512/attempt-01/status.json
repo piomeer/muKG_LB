@@ -1,0 +1,9 @@
+{
+  "finished_unix": 1797960376.626797,
+  "peak_reserved_bytes": 171966464,
+  "started_unix": 1797960339.012913,
+  "status": "complete",
+  "task": "E-M10-CPU-512",
+  "test_seconds": 37.18810454569757,
+  "wall_seconds": 37.61387982591987
+}

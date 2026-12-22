@@ -1,0 +1,13 @@
+{
+  "best_epoch": 320,
+  "best_validation_mrr": 0.2906095368560049,
+  "epochs_completed": 1000,
+  "finished_unix": 1797932611.509032,
+  "peak_reserved_bytes": 3061841920,
+  "started_unix": 1797919046.6039097,
+  "status": "complete",
+  "task": "Q-M10-CPU-510",
+  "training_seconds": 10570.000196074,
+  "validation_seconds": 2766.1953589208424,
+  "wall_seconds": 13564.905119320378
+}

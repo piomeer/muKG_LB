@@ -1,0 +1,15 @@
+{
+  "best_epoch": 90,
+  "best_validation_mrr": 0.28666711842457954,
+  "epochs_completed": 90,
+  "error": "GPU interference from processes [2181104]",
+  "error_type": "InfrastructureError",
+  "finished_unix": 1797833103.6445987,
+  "peak_reserved_bytes": 3061841920,
+  "started_unix": 1797831860.8624456,
+  "status": "failed",
+  "task": "Q-M10-CPU-505",
+  "training_seconds": 959.715275537,
+  "validation_seconds": 249.86921145021915,
+  "wall_seconds": 1242.7821504641324
+}

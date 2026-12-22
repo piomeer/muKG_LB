@@ -1,0 +1,20 @@
+{
+  "authorization": "Autonomous accuracy-only continuation mirroring run-01 manual recovery after external shared-GPU InfrastructureError interference.",
+  "execution_policy_exception": "Attempt 3 scheduled strictly for InfrastructureError recovery with 1200s quiet GPU window (cap 6 attempts/task).",
+  "freeze_sha256": "3b445fd650de6f18c641798edfd356983b4c6aa5a68e09744918a42656967a2a",
+  "new_attempt": "jobs/Q-M10-CPU-505/attempt-03",
+  "previous_attempt_artifacts": {
+    "jobs/Q-M10-CPU-505/attempt-01": "7eeca806af01189ef342f2471fdb9f3eb28c5888dd7c22792c733887a930b4a1",
+    "jobs/Q-M10-CPU-505/attempt-02": "f208cc1aea3c495e33ec1eadd8b679bce4f83a2ea7f404dadecbc015afb1b0f2"
+  },
+  "previous_outcomes_sha256": "42bae42eb6e23eb7a7ab026b092e171180137b845f422928671243a918cc0393",
+  "quiet_window_seconds": 1200,
+  "started_unix": 1797836837.6375117,
+  "task": {
+    "group": "M10-CPU",
+    "id": "Q-M10-CPU-505",
+    "kind": "Q",
+    "seed": 505
+  },
+  "verified_completed_tasks": 4
+}

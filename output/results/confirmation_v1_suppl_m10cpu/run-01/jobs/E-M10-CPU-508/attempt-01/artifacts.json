@@ -1,0 +1,18 @@
+{
+  "gpu_telemetry.jsonl": {
+    "bytes": 388,
+    "sha256": "b75d2940eadc9401f8ab3cc8615ecabd9cfa2c27096acea1f49deec92ee09bec"
+  },
+  "manifest.json": {
+    "bytes": 5368,
+    "sha256": "aefd6b37d0cdfd0a05e02e4a57ac1e8ca27ace17d5bffe91a083fa36af28007c"
+  },
+  "status.json": {
+    "bytes": 242,
+    "sha256": "3bbc4433443649b1c5000b68c70b667a4b9360d622eb31266d3fdefdbf1c7e86"
+  },
+  "test_metrics.json": {
+    "bytes": 482145,
+    "sha256": "bc0b55ae6b4eadd555deeab1482c1560b664e17d8c591e3ad7b7d0cef87985ab"
+  }
+}
