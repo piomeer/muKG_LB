@@ -82,7 +82,7 @@ def main():
     cat = categories(train, R)
     result = {'relation_counts': {c: sum(v == c for v in cat.values()) for c in CATS},
               'test_queries_per_category': {c: sum(cat[r] == c for _, r, _ in test) for c in CATS},
-              'inputs': {}, 'test_mrr': {}, 'test_mrr_ratio': {}, 'weights': {}}
+              'inputs': {}, 'test_mrr': {}, 'test_mrr_ratio': {}, 'weights': {}, 'weights_per_seed': {}}
 
     def checked(rel):
         path = archive/rel
@@ -143,7 +143,8 @@ def main():
                     for rule in ('M00', 'M10'):
                         sampler = PolicySampler(n, R, 150, train, rule, seed=9, device='cuda')
                         neg = torch.cat([sampler.generate(batch[i:i+5000]) for i in range(0, len(batch), 5000)])
-                        z = model(neg[:, :, 0], neg[:, :, 1], neg[:, :, 2])
+                        # Score in chunks: 20,000 x 150 x 250 floats at once exceeds 8 GB of VRAM.
+                        z = torch.cat([model(x[:, :, 0], x[:, :, 1], x[:, :, 2]) for x in neg.split(1000)])
                         w = torch.softmax(-2.0*z, -1)
                         head = (neg[:, :, 0] != batch[:, None, 0])
                         share = (w*head).sum(-1); ess = 1/(w**2).sum(-1)
@@ -152,11 +153,14 @@ def main():
                                             'ess': ess[index[c]].mean().item(), 'rows': len(index[c])}
                                         for c in CATS if len(index[c])}}
                 rows.append(row)
+            result['weights_per_seed'][g] = dict(zip(map(str, seeds), rows))
             result['weights'][g] = {rule: {k: {m: sum(r[rule][k][m] for r in rows)/len(rows)
                                                for m in ('head_share', 'ess')}
                                            for k in rows[0][rule]} for rule in ('M00', 'M10')}
     out.mkdir(parents=True, exist_ok=True)
     (out/'summary.json').write_text(json.dumps(result, indent=1, ensure_ascii=False))
+    if not a.skip_weights:
+        print('peak VRAM MiB', torch.cuda.max_memory_allocated() >> 20)
     print(json.dumps({k: result[k] for k in ('relation_counts', 'test_mrr_ratio', 'weights')}, indent=1))
 
 

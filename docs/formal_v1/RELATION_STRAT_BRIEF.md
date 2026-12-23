@@ -36,16 +36,22 @@ git fetch origin && git checkout -b exp/relation-strat origin/main
 python3 -I scripts/thesis_review_q4/formal_strat.py --skip-weights --out output/results/thesis_relation_strat_v1/part1
 ```
 
-第 2 部分（用 GPU，36 个 checkpoint，预计十几分钟）。**等 M10-CPU 补实验（`exp/m10cpu-quality`）全部 24 张卡跑完后再执行**，避免占用唯一的 RTX 3070 干扰其计时：
+第 2 部分（用 GPU，36 个 checkpoint）。前提 M10-CPU 补实验 24/24 已于 2026-12-23 完成，可以执行。分支 `exp/relation-strat` 已存在（第 1 部分 `f411926`），先并入 `origin/main` 取得修正后的脚本：
+
+```bash
+git fetch origin && git checkout exp/relation-strat && git pull --ff-only origin exp/relation-strat && git merge --no-edit origin/main
+```
 
 ```bash
 python3 -I scripts/thesis_review_q4/formal_strat.py --out output/results/thesis_relation_strat_v1/full
 ```
 
+2026-12-23 执行前修正：旧脚本一次对 20,000×150 个负例打分，需要 9 GB 以上显存，会超出 RTX 3070 的 8 GB；改为每 1,000 条正例一块。采样与计算不变，本机新旧脚本输出完全相同，峰值显存 569 MiB。另外新增 `weights_per_seed`，保存每个种子的值。判读规则未改。
+
 提交并推送（不合并到 main，不改 `docs/thesis/`）：
 
 ```bash
-git add output/results/thesis_relation_strat_v1 && git commit -m "results(relation-strat): stratified head-weight share and per-side test MRR on frozen confirmation-v1 checkpoints" && git push origin exp/relation-strat
+git add output/results/thesis_relation_strat_v1/full && git commit -m "results(relation-strat): part 2 head-weight share and ESS by relation type" && git push origin exp/relation-strat
 ```
 
 ## 回报内容
